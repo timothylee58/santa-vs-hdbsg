@@ -670,7 +670,9 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
     const {choice,preview}=finale;
     const ms=performance.now();
     finale.start??=ms;
-    const elapsed=(ms-finale.start)/1000;
+    const clock=(ms-finale.start)/1000;
+    if(visible && !document.hidden && clock<duration) sound.film(choice,language,clock);
+    const elapsed=sound.filmTime(choice,language,clock);
     if(elapsed>=duration || motion.matches){
       finishFilm();
       return false;
@@ -684,7 +686,6 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
     const floor=Math.round(lift?liftBeat(elapsed).floor:8+poleBeat(elapsed).y/levelHeight);
     const place=(preview?tr('Pratonton')+' · ':'')+tr(lift?'LIF A':'Ampaian')+' · '+(floor===11?tr('Bumbung'):tr('Tingkat {0}',floor));
     if(location.textContent!==place)location.textContent=place;
-    if(visible && !document.hidden) sound.film(choice,language,elapsed);
     delivery(renderer,camera.aspect,choice,elapsed,mouthAt(choice,elapsed,language));
     return true;
   }
