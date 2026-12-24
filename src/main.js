@@ -136,7 +136,7 @@ function controls() {
   }
   const phase = roundPhase(round, Date.now());
   const start = $('startRound');
-  start.disabled = busy || !ready || phase === 'open' || phase === 'closing';
+  start.disabled = stage.hasAttribute('data-finale') || busy || !ready || phase === 'open' || phase === 'closing';
   start.hidden = phase === 'open' || phase === 'closing';
   start.setAttribute('aria-busy', String(busy && !start.hidden));
   const label = tr(busy ? 'Memulakan…' : round ? 'Main lagi' : 'Mula pusingan');
@@ -173,6 +173,12 @@ function showStamp(route) {
   if (celebrateEnding && route !== 'empty') celebrate();
   celebrateEnding = false;
   say(el, STAMPS[route]);
+  say($('verdict'),ENDINGS[route][0]);
+  say($('punchline'),ENDINGS[route][1]);
+  if(route==='lift'||route==='pole'){
+    say($('otherEnding'),route==='pole'?'Tonton babak lif':'Tonton babak ampaian');
+    $('otherEnding').hidden=false;
+  }
   el.hidden = false;
   el.classList.remove('in');
   void el.offsetWidth;
@@ -180,7 +186,12 @@ function showStamp(route) {
   $('replay').hidden = false;
   sound.sting();
 }
+$('otherEnding').addEventListener('click',()=>{
+  if(stage.hasAttribute('data-finale'))return;
+  scene3d?.previewEnding(stage.dataset.route==='lift'?'pole':'lift');
+});
 function hideStamp() {
+  $('otherEnding').hidden=true;
   ribbons.replaceChildren();
   $('stamp').hidden = true;
   $('replay').hidden = true;
@@ -235,8 +246,13 @@ function show(lift, pole, total) {
   setRoute(route, !fresh);
   if (round) revealSeen = round.round_no;
   say($('caseLabel'),round ? 'Keputusan pusingan {0}' : 'Undian penghantaran',n.trim());
-  say($('verdict'),ENDINGS[route][0]);
-  say($('punchline'),ENDINGS[route][1]);
+  if(stage.hasAttribute('data-finale') && $('stamp').hidden){
+    say($('verdict'),route==='lift'?'Santa naik lif!':'Santa pilih ampaian!');
+    say($('punchline'),'Sampai tak parcel ke 8B?');
+  }else{
+    say($('verdict'),ENDINGS[route][0]);
+    say($('punchline'),ENDINGS[route][1]);
+  }
 }
 
 let lastTotal = 0, voteFailed = false;
@@ -338,6 +354,7 @@ function connect() {
   }
 
   $('startRound').addEventListener('click', async () => {
+    if(stage.hasAttribute('data-finale'))return;
     sound.click();
     busy = true;
     controls();

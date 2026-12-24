@@ -43,6 +43,10 @@
 <main class="wrap">
   <div class="game">
     <section class="stage" id="stage" tabindex="-1" data-route="waiting" data-view="flat" aria-label="Pangsapuri Seri KL dan parcel Santa">
+      <div class="filmHud">
+        <span class="shotName"></span><button id="skipEnding">Langkau babak</button>
+        <div class="subtitles" role="status"><strong class="speaker"></strong><span class="dialogue"></span></div>
+      </div>
       <button id="ride"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1.5v13L14 8Z"/></svg>Ikut kereta luncur</button>
       <div class="rideHud">
         <div><strong id="rideTitle" role="status"></strong><small id="rideClock"></small></div>
@@ -73,6 +77,7 @@
         <div class="lightWire"></div>
         <strong id="seconds"></strong>
       </div>
+      <button id="otherEnding" hidden></button>
       <p id="hint" role="status">Sedang menyambung…</p>
     </section>
   </div>

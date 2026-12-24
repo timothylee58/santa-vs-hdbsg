@@ -5,12 +5,12 @@ export const ENDINGS = {
   round: ['Santa tunggu arahan korang', 'Pilih lif atau ampaian sebelum masa tamat.'],
   empty: ['Tak ada siapa undi', 'Santa tinggal parcel di lobi pangsapuri. Esok baru cuba lagi.'],
   tie: ['Santa terpaksa naik tangga', 'Lif rosak. Lapan tingkat, satu parcel, Santa dah pancit.'],
-  lift: ['Adoi, salah tingkat!', 'Lif berhenti tiap tingkat. Makcik tingkat lapan ambil parcel dulu.'],
-  pole: ['Parcel tersangkut di ampaian!', 'Sekali parcel jatuh bersama seluar pendek jiran!']
+  lift: ['Adoi, salah rumah!', 'Parcel untuk 8B, tapi makcik 8A yang ambil.'],
+  pole: ['Santa dapat seluar baru!', 'Parcel masuk bakul. Seluar jiran pula tersangkut di kepala Santa!']
 };
 export const STAMPS = {
   lift: 'DIAMBIL MAKCIK: TINGKAT 8',
-  pole: 'TERSANGKUT DI AMPAIAN JIRAN',
+  pole: 'HADIAH DALAM BAKUL',
   tie: 'LIF ROSAK · GUNA TANGGA',
   empty: 'DITINGGAL DI LOBI'
 };

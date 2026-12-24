@@ -3,7 +3,7 @@ import { rooftop } from './rooftop.js';
 
 // Local +X points towards the lead reindeer. Batch all the little painted parts
 // by geometry, including the moving legs and the sparks behind the runners.
-export function buildSleigh() {
+export function buildSleigh({walking=false}={}) {
   const group=new THREE.Group();
   const shapes={
     bead:new THREE.SphereGeometry(1,12,8),
@@ -45,17 +45,19 @@ export function buildSleigh() {
   }
   const cart=new THREE.Group();
   parts.add(cart);
-  // Curled runners, lacquered tub and presents.
-  for(const z of [-.46,.46]){
-    line(cart,gold,.062,[-3.82,-.79,z],[-1.01,-.79,z],[-.81,-.65,z],[-.74,-.4,z],[-.87,-.32,z]);
-    for(const x of [-3.27,-1.69]) line(cart,gold,.064,[x,-.79,z],[x+.09,-.43,z]);
-    part(cart,'block',red,-2.46,-.18,z,1.2,.33,.095);
-    line(cart,gold,.067,[-3.81,.48,z],[-3.46,.15,z],[-1.47,.15,z],[-1.15,.4,z]);
-    bead(cart,red,-3.58,.03,z,.21,.55,.11,.37);
-    bead(cart,red,-1.31,-.01,z,.18,.5,.11,-.41);
-    part(cart,'star',gold,-2.4,-.17,z*1.23,.25,.25,.25);
+  if(!walking){
+    // Curled runners, lacquered tub and presents.
+    for(const z of [-.46,.46]){
+      line(cart,gold,.062,[-3.82,-.79,z],[-1.01,-.79,z],[-.81,-.65,z],[-.74,-.4,z],[-.87,-.32,z]);
+      for(const x of [-3.27,-1.69]) line(cart,gold,.064,[x,-.79,z],[x+.09,-.43,z]);
+      part(cart,'block',red,-2.46,-.18,z,1.2,.33,.095);
+      line(cart,gold,.067,[-3.81,.48,z],[-3.46,.15,z],[-1.47,.15,z],[-1.15,.4,z]);
+      bead(cart,red,-3.58,.03,z,.21,.55,.11,.37);
+      bead(cart,red,-1.31,-.01,z,.18,.5,.11,-.41);
+      part(cart,'star',gold,-2.4,-.17,z*1.23,.25,.25,.25);
+    }
+    part(cart,'block',0xc41932,-2.46,-.29,0,1.19,.22,.46);
   }
-  part(cart,'block',0xc41932,-2.46,-.29,0,1.19,.22,.46);
   // One articulated pilot for the chase, dismount and walk. These groups
   // still feed the same instanced geometry batches as the reindeer.
   const pilot=new THREE.Group(), torso=new THREE.Group(), sack=new THREE.Group();
@@ -88,7 +90,7 @@ export function buildSleigh() {
     const cuff=bead(arm,snow,0,0,0,.2,.108,.2);
     const hand=bead(arm,0x07453e,0,0,0,.184,.201,.186);
     const z=side*.4;
-    line(parts,gold,.025,[-1.53,.43,z],[-.6,.04,z],[.65,.37,z*.55],[1.63,.22,z*.6],[3.28,.57,z*.55]);
+    if(!walking)line(parts,gold,.025,[-1.53,.43,z],[-.6,.04,z],[.65,.37,z*.55],[1.63,.22,z*.6],[3.28,.57,z*.55]);
     return {leg,arm,side,sleeve,cuff,hand};
   });
   bead(sack,0x037957,0,-.09,0,.65,.7,.58);
@@ -114,17 +116,34 @@ export function buildSleigh() {
         knot.applyAxisAngle(axis,-yaw).applyAxisAngle(new THREE.Vector3(0,0,1),-torso.rotation.z);
         target.lerp(knot,reach);
       }else target.lerp(new THREE.Vector3(.94,.64,.55),button);
-      const dir=target.sub(arm.position);
-      const length=dir.length();
-      arm.quaternion.setFromUnitVectors(axis,dir.normalize());
-      sleeve.scale.y=length*.46;
-      sleeve.position.y=length*.36;
-      cuff.position.y=length*.75;
-      hand.position.y=length;
+      reachTo(arm,sleeve,cuff,hand,target);
     }
   }
+  function reachTo(arm,sleeve,cuff,hand,target){
+    const dir=target.sub(arm.position);
+    const length=dir.length();
+    arm.quaternion.setFromUnitVectors(axis,dir.normalize());
+    sleeve.scale.y=length*.46;
+    sleeve.position.y=length*.36;
+    cuff.position.y=length*.75;
+    hand.position.y=length;
+  }
 
-  const team=[0,1].map(i=>{
+  // Ground poses use feet as the origin. Hand targets are in the torso frame.
+  function walk({stride,lean,hands,climb}){
+    pilot.position.set(0,.925+.07*Math.abs(Math.sin(stride)),0);
+    torso.rotation.z=lean;
+    sack.position.set(-.83,1.39+.05*Math.cos(stride),0);
+    sack.rotation.z=.16+.08*Math.sin(stride);
+    for(const {leg,arm,side,sleeve,cuff,hand} of limbs){
+      leg.rotation.z=side*.55*Math.sin(stride)+climb*.56;
+      const target=hands(side)??[.17-side*.45*Math.sin(stride),-.26,.47*side];
+      reachTo(arm,sleeve,cuff,hand,new THREE.Vector3(...target));
+    }
+    sync();
+  }
+
+  const team=walking?[]:[0,1].map(i=>{
     const deer=new THREE.Group(),legs=[];
     parts.add(deer);
     const brown=i?0xb96630:0x995127,antler=0xffd186;
@@ -154,7 +173,7 @@ export function buildSleigh() {
     }
     return {deer,legs};
   });
-  const glitter=Array.from({length:52},(_,i)=>part(parts,'star',[0xffce42,0xfffdda,0x86ffed][i%3],0,0,0,1,1,1));
+  const glitter=walking?[]:Array.from({length:52},(_,i)=>part(parts,'star',[0xffce42,0xfffdda,0x86ffed][i%3],0,0,0,1,1,1));
   const meshes=Object.entries(batches).map(([kind,nodes])=>{
     const mesh=new THREE.InstancedMesh(shapes[kind],kind==='star'?light:paint,nodes.length);
     mesh.frustumCulled=false;
@@ -178,12 +197,16 @@ export function buildSleigh() {
       spark.scale.setScalar((1-rest)*(i%4 ? .145 : .29)*Math.sqrt(1-a)*(.72+.28*Math.cos(t*8+i)));
       spark.rotation.z=.55*Math.sin(t*4+i);
     });
+    sync();
+  }
+  function sync(){
     parts.updateMatrixWorld();
     for(const {nodes,mesh} of meshes){
       nodes.forEach(({node},i)=>mesh.setMatrixAt(i,node.matrixWorld));
       mesh.instanceMatrix.needsUpdate=true;
     }
   }
+  if(walking)return {group,walk};
   pose(0);
   return {group,pose};
 }

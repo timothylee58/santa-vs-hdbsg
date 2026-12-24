@@ -305,3 +305,51 @@ test('camera feeds track departure, KL touchdown and the return home',()=>{
   assert.equal(captions(0).home,'Santa dah tiba di KL!');
   assert.equal(captions(20*3600000).workshop,'Semua dah tidur.');
 });
+
+import { dialogue, duration, levelHeight, liftBeat, poleBeat, scripts } from './finale.js';
+test('lift doors close before travel and reopen for the level-eight handoff',()=>{
+  assert.equal(liftBeat(0).floor,11);
+  assert.equal(liftBeat(6.8).floor,9);
+  assert.equal(liftBeat(6.8).doors,1);
+  for(let i=0;i<=duration*60;i++){
+    const {floor,y,doors,enter,exit,grab,leave}=liftBeat(i/60);
+    assert.ok(y>=0 && y<=3*levelHeight);
+    if(floor<11) assert.equal(enter,1);
+    if(floor!==Math.round(floor))assert.ok(doors<.05);
+    if(exit>0)assert.equal(floor,8);
+    if(grab>0)assert.equal(exit,1);
+    if(leave>0)assert.equal(grab,1);
+  }
+  assert.equal(liftBeat(duration).leave,1);
+});
+test('Santa overshoots to seven and climbs back to eight before the basket catch',()=>{
+  assert.equal(poleBeat(0).y,3*levelHeight);
+  assert.equal(poleBeat(4).y,-levelHeight);
+  let previous=-levelHeight;
+  for(let i=4*60;i<duration*60;i++){
+    const {y,progress,grip,toss,snag}=poleBeat(i/60);
+    assert.ok(y>=previous-1e-8);
+    previous=y;
+    if(progress>0 && progress<1)assert.equal(grip,1);
+    if(toss>0)assert.equal(progress,1);
+    if(snag>0)assert.equal(toss,1);
+  }
+  assert.ok(Math.abs(previous)<1e-6);
+  assert.equal(poleBeat(duration).snag,1);
+});
+test('both resident scripts have timed Malay, English and Mandarin punchlines',()=>{
+  for(const route of ['lift','pole']){
+    const beats=scripts[route];
+    assert.equal(beats[0][0],0);
+    for(const [i,[at,speaker,ms,en,zh]] of beats.entries()){
+      const end=beats[i+1]?.[0]??duration;
+      assert.ok(end-at>=2.4);
+      for(const [lang,line] of [['ms',ms],['en',en],['zh-Hans',zh]]){
+        assert.deepEqual(dialogue(route,at,lang),[translate(lang,speaker),line]);
+        assert.equal(dialogue(route,end-.001,lang)[1],line);
+      }
+      assert.match(zh,/\p{Script=Han}/u);
+      assert.notEqual(ms,en);
+    }
+  }
+});

@@ -100,7 +100,7 @@ h1{gap:12px}
 .choices button.pop{animation:land .14s ease-out}
 .choices button[aria-pressed=true] span:after{content:"";display:inline-block;width:.52em;height:.28em;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-.18em) rotate(-45deg);margin-left:.35em}
 body:has([data-route=lift]) #lift,body:has([data-route=pole]) #pole{background:#d3eedc;border-color:#1e774b}
-body:has([data-route=lift]) #lift span:before,body:has([data-route=pole]) #pole span:before{content:"Menang";display:block;color:#186040;font-size:13px}
+body:has([data-route=lift]) #lift span:before,body:has([data-route=pole]) #pole span:before{content:var(--winner,"Menang");display:block;color:#186040;font-size:13px}
 #startRound{width:100%;background:var(--red);color:white;box-shadow:0 4px #77291f;font-size:19px;min-height:60px;padding-inline:20px;border-radius:16px}
 #startRound small{white-space:nowrap;margin-left:auto;font-size:14px;font-weight:700;padding-left:16px;border-left:1px solid #ffffff7a}
 #startRound:enabled:hover{background:#a52d1d}
@@ -363,6 +363,8 @@ dialog::backdrop{background:#0b251fba}
 #language{min-height:44px;padding:6px 8px;background:#0b4339;color:#fff9ea;border:1px solid #729c8a;border-radius:12px;font:700 15px var(--sans);cursor:pointer}
 :lang(zh-Hans){--display:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--sans:"Plus Jakarta Sans","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
 html[lang=zh-Hans] :is(h2,h3){line-height:1.32;letter-spacing:0}
+html[lang=en]{--winner:"Winner"}
+html[lang=zh-Hans]{--winner:"胜出"}
 html[lang=zh-Hans] h1{font-family:Fraunces,Georgia,serif}
 @media(max-width:1000px){
   .garland{display:none}
@@ -487,4 +489,25 @@ html[lang=zh-Hans] h1{font-family:Fraunces,Georgia,serif}
   .nowPlaying{display:grid;gap:2px;padding:12px 14px}
   .nowPlaying span{font-size:13px}
   .screen time,.channel{top:9px}
+}
+
+.filmHud{display:none;position:absolute;inset:0;pointer-events:none;z-index:4;
+  background:linear-gradient(#05162bd9,transparent 20%,transparent 66%,#05162bee 97%);color:var(--paper)}
+.stage[data-finale] .filmHud{display:block}
+.stage[data-finale] :is(#ride,.viewToggle,.stamp,.dragHint,.liftChip,.replay,.fireworks,.ribbons){display:none}
+.stage[data-finale] .scene3d{touch-action:pan-y!important}
+.shotName,#skipEnding{position:absolute;top:10px;min-height:44px;display:flex;align-items:center;font:750 clamp(12px,1.35vw,16px) var(--sans)}
+.shotName{left:16px;text-shadow:0 1px 4px #05162b}
+#skipEnding{pointer-events:auto;right:10px;background:#071e32de;border:1px solid #fff8e97a}
+#skipEnding:hover{background:#12444b}
+.subtitles{position:absolute;inset:auto 5% 4%;text-align:center;font:750 clamp(16px,1.9vw,23px)/1.25 var(--display);text-shadow:0 1px 4px #071627,0 1px 2px #071627;text-wrap:balance}
+.speaker{display:block;color:var(--gold);font:800 clamp(12px,1.35vw,16px) var(--sans);margin-bottom:3px}
+#otherEnding{margin:10px auto 0;color:var(--ink);text-decoration:underline;text-underline-offset:4px;font-size:14px}
+.game:has(.stage:is([data-view=flat],[data-finale],[data-ride])) #otherEnding{display:none}
+@media(prefers-reduced-motion:reduce){#otherEnding{display:none}}
+@media(max-width:680px){
+  .shotName,#skipEnding{top:4px;font-size:11px}
+  #skipEnding{right:5px;padding:4px 8px}
+  .shotName{left:10px;max-width:61%}
+  .subtitles{bottom:3%;font-size:15px}
 }

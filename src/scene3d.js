@@ -1,3 +1,5 @@
+import { dialogue, duration, liftBeat, poleBeat, levelHeight } from './finale.js';
+import { buildDelivery } from './delivery.js';
 import { tr } from './language.js';
 import * as THREE from 'three';
 import { decorate } from './christmas.js';
@@ -9,7 +11,7 @@ import { buildSleigh } from './sleigh.js';
 import { flyoverProgress } from './fireworks.js';
 import { VIEW_ANGLE } from './city.js';
 import { buildEstate } from './estate.js';
-import { VOID_DECK, FLOOR_H, FLOORS, LIFT_TARGET, POLE_FLOOR, ease, floorY, liftFloorAt, liftClimbDuration } from './routes.js';
+import { VOID_DECK, FLOOR_H, FLOORS, LIFT_TARGET, POLE_FLOOR, ease, floorY } from './routes.js';
 
 const W = 12;
 const D = 4;
@@ -459,15 +461,10 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
 
   const timer = new THREE.Timer();
   const v = new THREE.Vector3();
-  const liftEnd = 1 + liftClimbDuration();
-  const doorPos = new THREE.Vector3(CORE_X, GIFT / 2, 1.85);
-  const corridor = new THREE.Vector3(CORE_X - 1.6, floorY(LIFT_TARGET) + 0.06 + GIFT / 2, FRONT + 0.2);
-  const polePos = new THREE.Vector3(POLE_X, floorY(POLE_FLOOR) + 0.85 - 0.62, FRONT + 2.1);
-  const tiePos = new THREE.Vector3(2.4, 6.6, 4.2);
   const auntieSpot = new THREE.Vector3(CORE_X - 1.5, floorY(LIFT_TARGET) + 0.06, FRONT + 0.25);
   const shortsHome = heroShorts ? heroShorts.position.clone() : new THREE.Vector3();
   const voidDeck = new THREE.Vector3(-1.5, GIFT / 2, 1.2);
-  const ENDS = { lift: liftEnd + 2.9, pole: 3.6, tie: 7.2, empty: 1.4 };
+  const ENDS = { lift: duration, pole: duration, tie: 7.2, empty: 1.4 };
   let endingFired = false;
   const pop = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2);
   function stairs(t) {
@@ -510,48 +507,19 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
         spin = Math.sin(now * 23) * 0.15;
       } else v.y += Math.abs(Math.sin(now * 3)) * 0.3;
     } else if (route === 'lift') {
-      if (t < 1) arc(from, doorPos, t, 0.6);
-      else if (t < liftEnd) {
-        carFloor = liftFloorAt(t - 1);
-        v.set(CORE_X, floorY(carFloor) + GIFT / 2 + 0.05, 1.85);
-      } else {
-        // Wrong floor: the auntie pops out, takes the parcel, walks off. Then Santa steps out, too late.
-        carFloor = LIFT_TARGET;
-        const a = t - liftEnd;
-        auntie.scale.setScalar(pop(a / 0.35) * 1.3);
-        const walk = a < 0.6 ? 0 : a < 1.3 ? (a - 0.6) / 0.7 : 1 - Math.min((a - 1.3) / 1.0, 1) * 2.2;
-        auntie.position.copy(auntieSpot).setX(auntieSpot.x + walk * 0.6);
-        auntie.rotation.y = a < 1.3 ? Math.PI / 2 : -Math.PI / 2;
-        auntie.position.y += Math.abs(Math.sin(a * 10)) * 0.05;
-        if (a < 1.1) v.set(CORE_X, floorY(LIFT_TARGET) + GIFT / 2 + 0.05, 1.85);
-        else v.copy(auntie.position).add(new THREE.Vector3(walk < 0.5 ? -0.5 : 0.5, 0.45, 0.35));
-        if (a > 2.3) {
-          santa.scale.setScalar(pop((a - 2.3) / 0.35) * 1.2);
-          santa.position.set(CORE_X, floorY(LIFT_TARGET) + 0.06, 1.95);
-          santa.rotation.y = -0.4 + Math.sin(now * 4) * 0.4;
-        }
-      }
+      // Wide establishing view after the handoff, also used on a reload.
+      carFloor=LIFT_TARGET;
+      auntie.scale.setScalar(1.25);
+      auntie.position.copy(auntieSpot);
+      auntie.rotation.y=-.58;
+      v.copy(auntieSpot).add(new THREE.Vector3(-.41,.45,.32));
+      santa.scale.setScalar(1.2);
+      santa.position.set(CORE_X,floorY(LIFT_TARGET)+.06,1.95);
+      santa.rotation.y=-.51;
     } else if (route === 'pole') {
-      // Lands in the shorts, the shorts bulge, then both drop to the ground.
-      const target = shortsHome.clone().add(new THREE.Vector3(0, -0.25, 0));
-      if (t < 1.4) {
-        arc(from, target, t / 1.4, 4.5);
-        spin = (t / 1.4) * Math.PI * 3;
-      } else {
-        const drop = Math.max(0, t - 2.2);
-        const fall = Math.min(4.9 * drop * drop, target.y - 0.3);
-        const landed = fall >= target.y - 0.3;
-        const bounce = landed ? Math.abs(Math.sin((drop - Math.sqrt((target.y - 0.3) / 4.9)) * 9)) * Math.max(0, 0.4 - (drop - 1.2)) : 0;
-        if (heroShorts) {
-          heroShorts.scale.set(2, 2.2 + (t < 2.2 ? Math.sin(t * 20) * 0.15 : 0), 2);
-          heroShorts.position.copy(shortsHome).setY(shortsHome.y - fall + bounce + (landed ? 0.35 : 0));
-          heroShorts.position.z += Math.min(drop, 1) * 0.6;
-          heroShorts.rotation.set(landed ? -1.3 : 0, Math.PI / 2, landed ? 0 : drop * 2);
-        }
-        v.copy(target).setY(target.y - fall + bounce);
-        v.z += Math.min(drop, 1) * 0.6;
-        spin = landed ? 0.4 : drop * 6;
-      }
+      // Hold the parcel at the destination once the close-up has finished.
+      v.set(1.48,floorY(LIFT_TARGET)+.47,FRONT+1.12);
+      if(heroShorts)heroShorts.scale.setScalar(0);
     } else if (route === 'tie') {
       // Lift broken: Santa takes the stairs, parcel overhead, slowly.
       santa.scale.setScalar(pop(t / 0.4));
@@ -666,11 +634,68 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
     arrivalCamera.lookAt(aim);
     return arrivalCamera;
   }
+  let delivery, finale=null;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const speaker=stage.querySelector('.speaker'),line=stage.querySelector('.dialogue');
+  const location=stage.querySelector('.shotName');
+  function finishFilm(cancel=false){
+    if(!finale)return;
+    const {preview}=finale;
+    finale=null;
+    stage.removeAttribute('data-finale');
+    controls.enabled=true;
+    if(!cancel && !preview){
+      endingFired=true;
+      onEnding?.(route);
+    }
+    if(document.activeElement===stage.querySelector('#skipEnding'))stage.focus({preventScroll:true});
+  }
+  function playFilm(choice,preview=false){
+    if(!['lift','pole'].includes(choice)||motion.matches||paused)return false;
+    delivery??=buildDelivery(labelTexture,glow);
+    ride.end();
+    controls.enabled=false;
+    finale={choice,preview,start:null};
+    speaker.textContent=line.textContent=location.textContent='';
+    stage.dataset.finale=choice;
+    stage.scrollIntoView({behavior:'instant',block:'center'});
+    stage.focus({preventScroll:true});
+    kick();
+    return true;
+  }
+  function drawFilm(){
+    const {choice,preview}=finale;
+    const ms=performance.now();
+    finale.start??=ms;
+    const elapsed=(ms-finale.start)/1000;
+    if(elapsed>=duration || motion.matches){
+      finishFilm();
+      return false;
+    }
+    const [who,words]=dialogue(choice,elapsed);
+    if(line.textContent!==words){
+      speaker.textContent=who;
+      line.textContent=words;
+    }
+    const lift=choice==='lift';
+    const floor=Math.round(lift?liftBeat(elapsed).floor:8+poleBeat(elapsed).y/levelHeight);
+    const place=(preview?tr('Pratonton')+' · ':'')+tr(lift?'LIF A':'Ampaian')+' · '+(floor===11?tr('Bumbung'):tr('Tingkat {0}',floor));
+    if(location.textContent!==place)location.textContent=place;
+    delivery(renderer,camera.aspect,choice,elapsed);
+    return true;
+  }
+  stage.querySelector('#skipEnding').addEventListener('click',()=>finishFilm());
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && finale)finishFilm();});
+  motion.addEventListener('change',()=>{if(motion.matches)finishFilm();});
   let paused = false;
   let raf = 0;
   function frame() {
     raf = 0;
     timer.update();
+    if(finale && drawFilm()){
+      kick();
+      return;
+    }
     const dt = Math.min(timer.getDelta(), 0.05);
     const now = timer.getElapsed();
     const t = reducedMotion ? 99 : now - routeStart;
@@ -765,7 +790,7 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
       flyAboveRoof(route==='round'?null:showTime());
       renderer.render(scene,renderArrival());
     }
-    if (visible && !paused && !document.hidden) raf = requestAnimationFrame(frame);
+    kick();
   }
   const kick = () => { if (!raf && visible && !paused && !document.hidden) { raf = requestAnimationFrame(frame); } };
 
@@ -779,21 +804,29 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
   return {
     setRoute(next, { instant = false } = {}) {
       if (next === route) return;
+      finishFilm(true);
       from = next === 'round' || next === 'waiting' ? gift.position.clone() : START.clone();
       route = next;
       lastDing = 0;
+      const winning=next==='lift'||next==='pole';
       endingFired = false;
-      routeStart = timer.getElapsed() - (instant ? 99 : 0);
+      routeStart = timer.getElapsed() - (instant || winning ? 99 : 0);
+      const ballot=stage.nextElementSibling.getBoundingClientRect();
+      const engaged=stage.getBoundingClientRect().top<innerHeight && ballot.bottom>0;
+      if(winning && !instant && engaged && !document.hidden && !document.querySelector('dialog[open]'))playFilm(next);
       if (!touched) idleSince = timer.getElapsed();
       kick();
     },
     descend(){ descent=performance.now(); kick(); },
-    setPaused(p) { paused = p; kick(); },
+    setPaused(p) { paused = p; if(p)finishFilm(); kick(); },
+    previewEnding(next){playFilm(next,true);},
     replay() {
       from = START.clone();
       lastDing = 0;
       endingFired = false;
-      routeStart = timer.getElapsed();
+      const winning=route==='lift'||route==='pole';
+      routeStart = timer.getElapsed()-(winning?99:0);
+      if(winning)playFilm(route);
       kick();
     },
     setTurnout(n) {
