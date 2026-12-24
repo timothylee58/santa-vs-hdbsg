@@ -109,7 +109,7 @@ function home(){
     rect(0,326,640,34,ink)+'<g class="rail">'+at(0,289,1,row(3,i=>rect(i*137,0,132,38,snow,8)+rect(i*137,25,132,7,red)+row(5,j=>rect(i*137+6+j*25,5,20,14,ink,3))))+'</g>';
 }
 
-export const feeds=[['workshop','Bengkel',workshop],['dock','Kereta luncur',dock],['sky','Langit',sky],['home','Bumbung Block 1225',home]];
+export const feeds=[['workshop','Bengkel',workshop],['dock','Kereta luncur',dock],['sky','Langit',sky],['home','Bumbung Blok 1225',home]];
 export function artwork(){
   return `<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
     <linearGradient id="arctic" x2="0" y2="1"><stop stop-color="#091c46"/><stop offset=".58" stop-color="#286c98"/><stop offset="1" stop-color="#efadba"/></linearGradient>

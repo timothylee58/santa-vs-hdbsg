@@ -71,7 +71,7 @@ test('the MRT starts beside the block and crosses the scene without jumping', ()
 });
 
 import { christmasElapsed } from './fireworks.js';
-import { areaFor, arrivalAt, places } from './arrival.js';
+import { areaFor, arrivalAt, places, hubs } from './arrival.js';
 import { trafficPose, ROAD_Z } from './street.js';
 
 test('Christmas fireworks start at midnight SGT and run for two minutes every year', () => {
@@ -172,7 +172,7 @@ test('every vote outcome and stamp is translated and retains its original Malay 
 test('city ETAs match the simulated flight over Borneo and the peninsula',()=>{
   const home=Date.UTC(2026,11,24,16);
   for(const [city,minutes] of Object.entries({'Kota Kinabalu':10,Miri:9,Kuching:7,'Tampines':4,'Bedok':3,'East Coast':2,'Marina Bay':1})){
-    const [,latitude,longitude]=places.find(([name])=>name===city);
+    const [,latitude,longitude]=hubs.find(([name])=>name===city);
     const at=home-minutes*60000;
     assert.equal(arrivalAt(2026,areaFor({latitude,longitude})),at);
     assert.ok(distanceKm(flightAt(trackSanta(at)).point,[longitude,latitude])<.001,city);
@@ -355,7 +355,7 @@ test('both resident scripts have timed Malay, English and Mandarin punchlines',(
 });
 
 import { createDub, mouthAt } from './dub.js';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 
 test('all 36 performances animate only the captioned character and close between lines',()=>{
   for(const [route,beats] of Object.entries(scripts)){
@@ -402,12 +402,12 @@ test('late loads cannot start a skipped film, and changing language keeps effect
   dub.warm('zh-Hans');
   await new Promise(resolve=>setImmediate(resolve));
   dub.frame('pole','ms',2);
-  assert.deepEqual(active.get('/voice/pole-ms.mp3'),[10,2]);
+  assert.deepEqual(active.get('/voice/pole-ms.mp3?edition=sg'),[10,2]);
   ctx.currentTime++;
   dub.frame('pole','zh-Hans',3);
   assert.equal(active.size,2);
-  assert.deepEqual(active.get('/voice/pole-fx.mp3'),[10,2]);
-  assert.deepEqual(active.get('/voice/pole-zh.mp3'),[11,3]);
+  assert.deepEqual(active.get('/voice/pole-fx.mp3?edition=sg'),[10,2]);
+  assert.deepEqual(active.get('/voice/pole-zh.mp3?edition=sg'),[11,3]);
   dub.stop();
   assert.equal(active.size,0);
 });
@@ -418,4 +418,30 @@ test('CAM 04 uses the Singapore skyline in the shared rooftop artwork',async()=>
   assert.equal(id,'home');
   const svg=draw();
   for(const label of ['marina-bay-sands','singapore-flyer','BLK 1225']) assert.ok(svg.includes(label));
+});
+
+test('local picker, camera feeds and dialogue stay in the SG edition',async()=>{
+  const {feeds}=await import('./poleArt.js');
+  assert.deepEqual(feeds.map(([id])=>id),['workshop','dock','sky','home']);
+  const art=feeds.map(([, ,draw])=>draw());
+  for(const marker of ['marina-bay-sands', 'singapore-flyer', 'BLK 1225']) assert.deepEqual(art.map(svg=>svg.includes(marker)),[false,false,false,true]);
+  assert.doesNotMatch(art.join('')+JSON.stringify(scripts),/SERI KL|petronas-towers|kl-tower|mamak|roti|煎饼/i);
+  for(const [name,lat,lon] of places) assert.ok(lat>1.2 && lat<1.5 && lon>103.6 && lon<104.1,name);
+});
+
+test('SG voice takes match their route and language',async()=>{
+  const {createHash}=await import('node:crypto');
+  // Update these fingerprints only when replacing the corresponding recordings.
+  const takes={
+    "lift-en": "23fa8dfbcef9f0d50afa4a88b2b2f3b6dc13ea29926d987818026e4e1eb9c598",
+    "lift-ms": "c9c840332e4686f4c326bb0456b6b92e5b910179ad546f5c8e0125a9b9831273",
+    "lift-zh": "54cb302495f1e840eff2b9e56cae2c3e4c912410729ac148f67ef187a6b7fcf4",
+    "pole-en": "351038b32355a4fdd78ef48fcd045762f9447f2eec5d9c8c79fd4cae79e27e04",
+    "pole-ms": "a6c4426355fc1ee87c539fed3d6bb0551715e2bea25e653b37f0107766791cf9",
+    "pole-zh": "7f9c584dc8b6635b48dd7e5a1f9a133cec2ca9ed5472f33218e06b28f92ace0e"
+};
+  for(const [key,expected] of Object.entries(takes)){
+    const bytes=readFileSync(new URL('../public/voice/'+key+'.mp3',import.meta.url));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,key);
+  }
 });

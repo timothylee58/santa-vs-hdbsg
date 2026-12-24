@@ -24,7 +24,7 @@ export function createDub(ctx, output) {
     if (!cache.has(key)) {
       const track = {};
       cache.set(key,track);
-      fetch('/voice/' + key + '.mp3')
+      fetch('/voice/' + key + '.mp3?edition=sg')
         .then(response => {
           if (!response.ok) throw Error(response.status);
           return response.arrayBuffer();
