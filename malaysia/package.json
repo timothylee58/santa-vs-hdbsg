@@ -1,0 +1,29 @@
+{
+  "name": "santa-vs-pangsapuri",
+  "version": "1.0.0",
+  "description": "A Malaysian Christmas apartment voting game built on Santa vs. the HDB.",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test src/story.test.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/fraunces": "5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@supabase/supabase-js": "2.120.0",
+    "d3-geo": "3.1.2",
+    "qrcode": "1.5.4",
+    "three": "0.187.0",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  },
+  "devDependencies": {
+    "vite": "8.4.2"
+  }
+}

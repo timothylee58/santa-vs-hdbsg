@@ -1,6 +1,6 @@
 // Santa visits each stop at local midnight on 25 Dec, so arrival in UTC = 25 Dec 00:00 minus the stop's UTC offset.
 // The third value nudges stops that share a time zone a few minutes apart so the sleigh still moves between them.
-export const HOME_STOP = 'Pangsapuri Seri KL';
+export const HOME_STOP = 'HDB Block 1225';
 export const STOPS = [
   ['North Pole', 14, -60],
   ['Kiritimati', 14],
@@ -8,7 +8,14 @@ export const STOPS = [
   ['Sydney', 11],
   ['Tokyo', 9],
   ['Manila', 8, -12],
-  ['Singapore', 8, -5],
+  ['Kota Kinabalu', 8, -10],
+  ['Miri', 8, -9],
+  ['Kuching', 8, -7],
+  ['Changi', 8, -5],
+  ['Tampines', 8, -4],
+  ['Bedok', 8, -3],
+  ['East Coast', 8, -2],
+  ['Marina Bay', 8, -1],
   [HOME_STOP, 8],
   ['Bangkok', 7],
   ['Mumbai', 5.5],
@@ -58,3 +65,6 @@ export function formatCountdown(ms) {
   const pad = (n) => String(n).padStart(2, '0');
   return d ? `${d}d ${pad(h)}h ${pad(m)}m` : h ? `${h}h ${pad(m)}m ${pad(sec)}s` : `${m}m ${pad(sec)}s`;
 }
+
+const myTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Singapore', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export function formatSingaporeTime(ms) { return myTime.format(ms) + ' SGT'; }

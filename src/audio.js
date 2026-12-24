@@ -1,5 +1,9 @@
-// Every sound is synthesized with Web Audio: no files to download. Off until the visitor turns it on,
-// because browsers block audio before a user gesture and a voting page shouldn't surprise anyone.
+import { holidayMixer } from './holiday.js';
+import { createDub } from './dub.js';
+
+// Unlock the shared mixer and load finale audio only after the visitor opts in.
+let dub, holiday;
+let music = true;
 const FADE = 0.005;
 let ctx = null;
 let master, sfx, ambient;
@@ -14,6 +18,8 @@ function ensure() {
   master = ctx.createGain();
   master.gain.value = 0.8;
   master.connect(ctx.destination);
+  dub = createDub(ctx,master);
+  holiday = holidayMixer(ctx,master);
   sfx = ctx.createGain();
   sfx.gain.value = 0.5;
   sfx.connect(master);
@@ -88,9 +94,14 @@ export const sound = {
     if (on && !ensure()) return false;
     enabled = on;
     if (!ctx) return enabled;
-    if (on) { ctx.resume(); startBed(); } else stopBed();
+    if (on) { ctx.resume(); startBed(); } else { dub.stop(); stopBed(); }
+    holiday.set(on,music);
     return enabled;
   },
+  setMusic(on) { music = on; holiday?.set(enabled,music); },
+  warmFilm: lang => play(() => dub.warm(lang)),
+  film: (route,lang,t) => play(() => { holiday.duck(true); dub.frame(route,lang,t); }),
+  stopFilm() { holiday?.duck(false); dub?.stop(); },
   blip: () => play(() => tone({ from: vary(880), to: vary(1320), dur: 0.09, gain: 0.25 })),
   sting: () => play(() => [523.25, 659.25, 783.99].forEach((f, i) => tone({ type: 'triangle', from: f, start: i * 0.11, dur: 0.22, gain: 0.22 }))),
   ding: (floor) => play(() => tone({ from: 988 + floor * 18, dur: 0.18, gain: 0.12 })),
@@ -105,8 +116,5 @@ export const sound = {
     src.connect(bp).connect(g).connect(sfx);
     src.start();
   }),
-  // Sleigh bells: a quick cluster of high, slightly detuned pings.
-  bells: () => play(() => {
-    for (let i = 0; i < 9; i++) tone({ type: 'triangle', from: vary(2637), start: i * 0.075 + Math.random() * 0.03, dur: 0.16, gain: 0.07 });
-  })
+  bells: () => play(() => holiday.ring())
 };

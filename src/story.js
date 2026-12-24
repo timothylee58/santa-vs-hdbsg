@@ -1,18 +1,18 @@
-export const DEFAULT_ROOM = 'pangsapuri-seri-kl';
+export const DEFAULT_ROOM = 'block-1225';
 export const ROUND_SECONDS = 12;
 export const ENDINGS = {
-  waiting: ['Santa tersangkut dekat flat', 'Mula pusingan 12 saat. Semua undi, semua tengok apa jadi.'],
-  round: ['Santa tunggu arahan korang', 'Undi dirahsiakan sampai masa tamat. Pilih yang paling havoc.'],
-  empty: ['Tak ada siapa undi', 'Santa tinggal parcel dekat pondok guard. Guard suruh datang esok.'],
+  waiting: ['Santa tersangkut dekat flat!', 'Tak ada cerobong. Macam mana Santa nak hantar parcel ke tingkat lapan?'],
+  round: ['Santa tunggu arahan korang', 'Pilih lif atau ampaian sebelum masa tamat.'],
+  empty: ['Tak ada siapa undi', 'Santa tinggal parcel di lobi blok HDB. Esok baru cuba lagi.'],
   tie: ['Santa terpaksa naik tangga', 'Lif rosak. Lapan tingkat, satu parcel, Santa dah pancit.'],
-  lift: ['Adoi, salah tingkat!', 'Lif berhenti tiap tingkat. Makcik tingkat lapan ambil parcel dulu.'],
-  pole: ['Parcel tersangkut di ampaian!', 'Parcel tersangkut di kain jemuran jiran. Sekali semua kain jatuh!']
+  lift: ['Adoi, salah rumah!', 'Parcel untuk 8B, tapi makcik 8A yang ambil.'],
+  pole: ['Santa dapat seluar baru!', 'Parcel masuk bakul. Seluar jiran pula tersangkut di kepala Santa!']
 };
 export const STAMPS = {
   lift: 'DIAMBIL MAKCIK: TINGKAT 8',
-  pole: 'TERSANGKUT DI AMPAIAN JIRAN',
+  pole: 'HADIAH DALAM BAKUL',
   tie: 'LIF ROSAK · GUNA TANGGA',
-  empty: 'DITINGGAL DI PONDOK GUARD'
+  empty: 'DITINGGAL DI LOBI'
 };
 export function readRoom(value) {
   return typeof value === 'string' && /^[a-z0-9-]{1,32}$/.test(value) ? value : DEFAULT_ROOM;

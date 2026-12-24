@@ -1,7 +1,19 @@
+import { dialogue, duration, liftBeat, poleBeat, levelHeight } from './finale.js';
+import { buildDelivery } from './delivery.js';
+import { tr, language } from './language.js';
+import { sound } from './audio.js';
+import { mouthAt } from './dub.js';
 import * as THREE from 'three';
+import { decorate } from './christmas.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { chasePose, chaseSet, landmark, SLEIGH_SCALE } from './chase.js';
+import { rooftop } from './rooftop.js';
+import { CHASE_SECONDS } from './flight.js';
+import { buildSleigh } from './sleigh.js';
+import { flyoverProgress } from './fireworks.js';
+import { VIEW_ANGLE } from './city.js';
 import { buildEstate } from './estate.js';
-import { VOID_DECK, FLOOR_H, FLOORS, LIFT_TARGET, POLE_FLOOR, ease, floorY, liftFloorAt, liftClimbDuration } from './routes.js';
+import { VOID_DECK, FLOOR_H, FLOORS, LIFT_TARGET, POLE_FLOOR, ease, floorY } from './routes.js';
 
 const W = 12;
 const D = 4;
@@ -14,7 +26,7 @@ const START = new THREE.Vector3(3.2, GIFT / 2, 5.2);
 const COLORS = {
   facade: 0xf6ead6, ledge: 0xffffff, stripe: 0x3cc0ad, roof: 0xd63a31, core: 0xff9f80, coreLit: 0xffc83d,
   deck: 0x4b5a7a, pillar: 0xe9dcc4, glassDark: 0x5b6b9a, lit: 0xffc83d, curtain: 0x1f8a4c, pole: 0xc98a4b,
-  snow: 0xffffff, tree: 0x1f8a4c, gift: 0xd63a31, ribbon: 0xffc83d
+  tree: 0x1f8a4c, gift: 0xd63a31, ribbon: 0xffc83d
 };
 
 function toonRamp() {
@@ -25,7 +37,7 @@ function toonRamp() {
   return tex;
 }
 
-function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = 'Fredoka' } = {}) {
+function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = '"Plus Jakarta Sans"' } = {}) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -34,7 +46,7 @@ function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = 
   g.fillStyle = fg;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  lines.forEach(([text, size, y]) => { g.font = `700 ${size}px ${font}, Nunito, system-ui, sans-serif`; g.fillText(text, w / 2, y); });
+  lines.forEach(([text, size, y]) => { g.font = `700 ${size}px ${font}, system-ui, sans-serif`; g.fillText(text, w / 2, y, w * 0.9); });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -56,7 +68,7 @@ function glowTexture() {
   return tex;
 }
 
-export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding } = {}) {
+export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ride, onLiftFloor, onEnding } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -67,7 +79,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   stage.prepend(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x5b4f9e, 60, 190);
+  scene.fog = new THREE.Fog(0x376687, 56, 244);
   const camera = new THREE.PerspectiveCamera(35, 2, 0.1, 260);
   const ramp = toonRamp();
   const glow = glowTexture();
@@ -86,7 +98,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   };
 
   scene.add(new THREE.HemisphereLight(0xb7c4ff, 0x5a4a9a, 1.35));
-  const lamp = new THREE.PointLight(0xffb86b, 30, 14, 1.6);
+  const lamp = new THREE.PointLight(0xffb86b, 16, 12, 1.6);
   lamp.position.set(2, 1.1, 4);
   scene.add(lamp);
   const sun = new THREE.DirectionalLight(0xdfe8ff, 1.9);
@@ -97,12 +109,12 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   sun.shadow.bias = -0.0008;
   scene.add(sun);
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), toon(0x3b8764));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), toon(0x28695c));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  for (const [x, z, s] of [[-9, 6, 2.2], [10.5, 5, 1.6], [-12, -3, 3], [13, -4, 2.6], [0, 9, 1.4]]) {
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), toon(0x3b8764));
+  for (const [x, z, s] of [[-12, 5, 1.35], [10.5, 5, 1.6], [-12, -3, 3], [13, -4, 2.6]]) {
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), toon(0x28695c));
     mound.scale.y = 0.35;
     mound.position.set(x, 0, z);
     mound.receiveShadow = true;
@@ -121,12 +133,12 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   box(W + 0.4, 0.5, D + 0.4, COLORS.roof, 0, H + 0.25, 0);
   box(2.4, 1.3, 1.6, 0xb9c6dd, -3.5, H + 1.1, -0.4);
 
-  const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: labelTexture([['PANGSAPURI SERI KL', 150, 128]], { w: 1024, h: 256 }), transparent: true }));
-  roofSign.position.set(2.5, H + 1.15, FRONT - 0.2);
+  const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: labelTexture([['HDB', 96, 79], ['1225', 108, 180]], { w: 1024, h: 256 }), transparent: true }));
+  roofSign.position.set(-1.55, H + 1.15, FRONT - 0.2);
   scene.add(roofSign);
-  box(4.2, 1.15, 0.12, COLORS.roof, 2.5, H + 1.1, FRONT - 0.3);
+  box(4.2, 1.15, 0.12, COLORS.roof, -1.55, H + 1.1, FRONT - 0.3);
 
-  const gable = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: labelTexture([['SERI KL', 230, 140]], { w: 512, h: 300, fg: '#d63a31' }), transparent: true }));
+  const gable = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: labelTexture([['1225', 126, 140]], { w: 512, h: 300, fg: '#d63a31' }), transparent: true }));
   gable.position.set(-W / 2 - 0.01, H - 1.6, 0);
   gable.rotation.y = -Math.PI / 2;
   scene.add(gable);
@@ -174,12 +186,31 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   }
 
   // Lift core with a glass slot so the car is visible climbing.
-  const core = box(2, H + 1.2, 2.6, COLORS.core, CORE_X, (H + 1.2) / 2, 0);
+  const core = box(2, H + .5, 2.6, COLORS.core, CORE_X, (H + .5) / 2, 0);
   box(1.1, H - 0.2, 0.05, 0x2b3552, CORE_X, (H - 0.2) / 2 + 0.1, 1.31);
   const liftCar = box(0.9, 0.82, 0.22, 0xb9c6dd, CORE_X, 0.45, 1.45);
-  const liftSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['LIFT A', 140, 128]], { w: 512, h: 256, fg: '#1d2a44' }), transparent: true }));
-  liftSign.position.set(CORE_X, H + 0.7, 1.32);
+  const liftSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['LIF A', 140, 128]], { w: 512, h: 256, fg: '#1d2a44' }), transparent: true }));
+  liftSign.position.set(CORE_X, H + 0.23, 1.32);
   scene.add(liftSign);
+  // Rooftop entrance to the same lift shaft. The illuminated sign faces the deck.
+  box(1.2,2.84,2.6,COLORS.core,7.4,H+1.92,0);
+  box(1.36,.15,2.78,COLORS.roof,7.4,H+3.38,0);
+  box(.095,2.27,1.75,0x122739,6.77,H+1.64,-.1);
+  for(const side of [-1,1]){
+    box(.09,2.18,.78,0x728ea4,6.71,H+1.59,-.1+side*.413);
+    box(.04,1.98,.065,0xabcbe0,6.65,H+1.58,-.1+side*.7);
+  }
+  box(.12,.44,1.27,0x0d2940,6.74,H+3.02,-.1);
+  const floorSign=liftSign.clone();
+  floorSign.material=new THREE.MeshBasicMaterial({map:labelTexture([['LIF A',139,169]],{w:512,h:256,fg:'#ffda77'}),transparent:true});
+  floorSign.position.set(6.67,H+3.02,-.1);
+  floorSign.rotation.y=-Math.PI/2;
+  scene.add(floorSign);
+  box(.1,.47,.27,0x182d40,6.74,H+1.56,1);
+  const callLight=box(.09,.145,.145,0xffd661,6.65,H+1.56,1);
+  callLight.material=new THREE.MeshBasicMaterial({color:0xffd661});
+  const bootShade=new THREE.Mesh(new THREE.PlaneGeometry(1.62,1.04),new THREE.MeshBasicMaterial({map:glow,color:0x260c17,transparent:true,depthWrite:false}));
+  bootShade.rotation.x=-Math.PI/2;
 
   // Laundry poles sticking out of flats, with clothes that sway.
   const clothes = [];
@@ -211,25 +242,38 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
 
   // Fairy lights along the roof edge.
   const bulbs = [];
-  const bulbGeo = new THREE.SphereGeometry(0.09, 8, 6);
+  const bulbGeo = new THREE.SphereGeometry(0.115, 8, 6);
   const bulbColors = [0xffc83d, 0xd63a31, 0x3cc0ad, 0xffffff];
   for (let i = 0; i < 26; i++) {
     const b = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: bulbColors[i % 4] }));
     b.position.set(-W / 2 + 0.2 + i * ((W - 0.4) / 25), H + 0.02 - Math.sin((i % 5) / 4 * Math.PI) * 0.12, FRONT + 0.22);
     scene.add(b);
     const halo = new THREE.Sprite(glowMat(bulbColors[i % 4], 0.8));
-    halo.scale.setScalar(0.7);
+    halo.scale.setScalar(0.85);
     b.add(halo);
     bulbs.push(b);
   }
 
-  for (const [x, z, s] of [[-8.6, 3.2, 1.1], [10, 2.6, 0.9], [-9.8, -1.5, 0.8], [9.4, -2.2, 1.2]]) {
+  // Share one draw call across the four trees, even on mobile.
+  const trees = [[-8.6, 3.2, 1.24], [10, 2.6, 1.06], [-9.8, -1.5, 0.8], [9.4, -2.2, 1.2]];
+  const ornaments = new THREE.InstancedMesh(bulbGeo, new THREE.MeshBasicMaterial(), trees.length * 24);
+  const matrix = new THREE.Matrix4();
+  let index = 0;
+  for (const [x, z, s] of trees) {
     const tree = new THREE.Group();
     for (let k = 0; k < 3; k++) {
       const cone = new THREE.Mesh(new THREE.ConeGeometry(1.2 - k * 0.3, 1.3, 8), toon(COLORS.tree));
       cone.position.y = 0.9 + k * 0.75;
       cone.castShadow = true;
       tree.add(cone);
+      for (let j = 0; j < 8; j++) {
+        const angle = j * Math.PI / 4 + k * 0.4;
+        const radius = (0.96 - k * 0.24) * s;
+        const height = (0.51 + k * 0.75 + 0.07 * Math.cos(angle * 3)) * s;
+        matrix.makeScale(s, s, s).setPosition(x + Math.cos(angle) * radius, height, z + Math.sin(angle) * radius);
+        ornaments.setMatrixAt(index, matrix);
+        ornaments.setColorAt(index++, new THREE.Color(bulbColors[(j + k) % 4]));
+      }
     }
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: COLORS.ribbon }));
     star.position.y = 3.05;
@@ -241,6 +285,8 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     tree.scale.setScalar(s);
     scene.add(tree);
   }
+
+  scene.add(ornaments);
 
   const gift = new THREE.Group();
   box(GIFT, GIFT, GIFT, COLORS.gift, 0, 0, 0, gift);
@@ -295,49 +341,29 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   } });
   const barrier = new THREE.Group();
   for (let i = 0; i < 5; i++) box(0.36, 0.22, 0.12, i % 2 ? 0x1d2a44 : COLORS.ribbon, CORE_X - 0.72 + i * 0.36, 0.7, 1.45, barrier);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['UPGRADING', 86, 128]], { w: 512, h: 256, bg: '#ffc83d', fg: '#1d2a44' }) }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['LIF ROSAK', 86, 128]], { w: 512, h: 256, bg: '#ffc83d', fg: '#1d2a44' }) }));
   sign.position.set(CORE_X, 1.35, 1.46);
   barrier.add(sign);
   barrier.visible = false;
   scene.add(barrier);
 
-  const sleigh = new THREE.Group();
-  box(1.3, 0.45, 0.7, COLORS.roof, 0, 0, 0, sleigh);
-  box(1.6, 0.06, 0.08, COLORS.ribbon, 0.1, -0.3, 0.28, sleigh);
-  box(1.6, 0.06, 0.08, COLORS.ribbon, 0.1, -0.3, -0.28, sleigh);
-  box(0.42, 0.5, 0.42, COLORS.roof, -0.2, 0.45, 0, sleigh);
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), toon(0xffd7b5));
-  face.position.set(-0.2, 0.86, 0);
-  sleigh.add(face);
-  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), toon(0xffffff));
-  beard.position.set(-0.05, 0.76, 0);
-  sleigh.add(beard);
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 10), toon(COLORS.roof));
-  hat.position.set(-0.2, 1.17, 0);
-  hat.rotation.z = 0.35;
-  sleigh.add(hat);
-  for (const dx of [1.5, 2.6]) {
-    box(0.75, 0.32, 0.28, 0x8a5a3c, dx, 0.25, 0, sleigh);
-    box(0.26, 0.3, 0.22, 0x8a5a3c, dx + 0.42, 0.52, 0, sleigh);
-    box(0.04, 0.3, 0.25, 0x5b3a26, dx + 0.36, 0.78, 0, sleigh);
-  }
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2b2b }));
-  nose.position.set(3.17, 0.55, 0);
-  sleigh.add(nose);
-  const noseGlow = new THREE.Sprite(glowMat(0xff2b2b, 1));
-  noseGlow.scale.setScalar(1.1);
-  nose.add(noseGlow);
-  sleigh.scale.setScalar(0.9);
-  scene.add(sleigh);
 
   const starGeo = new THREE.BufferGeometry();
-  const starPos = new Float32Array(160 * 3);
-  for (let i = 0; i < 160; i++) {
+  const starPos = new Float32Array(280 * 3);
+  for (let i = 0; i < 280; i++) {
     const a = (Math.random() - 0.5) * Math.PI * 1.4;
-    starPos.set([Math.sin(a) * 60, 14 + Math.random() * 30, -Math.cos(a) * 60], i * 3);
+    starPos.set([Math.sin(a) * 60, 13 + Math.random() * 19, -Math.cos(a) * 60], i * 3);
   }
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff4c7, size: 0.35, fog: false, transparent: true, opacity: 0.9 })));
+
+  // Warm moonlight behind the city. The skyline and passing sleigh occlude it.
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(2.05,24,16), new THREE.MeshBasicMaterial({color:0xffedbc,fog:false}));
+  moon.position.set(-9.4,24.8,-68);
+  const moonGlow = new THREE.Sprite(glowMat(0xffc563,.44));
+  moonGlow.scale.setScalar(14);
+  moon.add(moonGlow);
+  scene.add(moon);
 
   // Pooled confetti: one instanced mesh, slots recycled, nothing allocated per vote.
   const POOL = 90;
@@ -376,20 +402,8 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   let lastDing = 0;
   let shakeY = 0;
 
-  const estate = buildEstate(scene, toon);
-  const flakes = 0; // No snowfall in tropical Kuala Lumpur.
-  const snowGeo = new THREE.BufferGeometry();
-  const snowPos = new Float32Array(flakes * 3);
-  for (let i = 0; i < flakes; i++) {
-    snowPos[i * 3] = (Math.random() - 0.5) * 44;
-    snowPos[i * 3 + 1] = Math.random() * 22;
-    snowPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
-  }
-  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.85, depthWrite: false }));
-  snow.visible = false;
-  scene.add(snow);
-
+  const estate = buildEstate(scene, toon, glowMat);
+  const updateGarlands = decorate(scene, glowMat, H);
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
     enableDamping: true, dampingFactor: 0.08, enablePan: false, enableZoom: false, rotateSpeed: 0.6,
@@ -397,7 +411,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   });
   // OrbitControls claims every touch; pan-y hands vertical swipes back to the page so the stage never traps scrolling.
   canvas.style.touchAction = 'pan-y';
-  const baseTarget = new THREE.Vector3(1.2, 6.6, 0);
+  const baseTarget = new THREE.Vector3(1.2, 6.04, 0);
   const focus = { waiting: baseTarget, tie: new THREE.Vector3(1.8, 6.4, 1), lift: new THREE.Vector3(3.6, 6.2, 0.5), pole: new THREE.Vector3(-1.5, 4.2, 2), round: baseTarget, empty: new THREE.Vector3(0.5, 4, 1) };
   focus.tie = new THREE.Vector3(-1.5, 5.5, 1);
   controls.target.copy(baseTarget);
@@ -414,7 +428,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
 
   // Idle and voting show the whole estate; an ending dollies in so the disaster reads.
   let baseDist = 30;
-  const WIDE = 1.6;
+  const WIDE = 1.47;
   function fit() {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
@@ -422,10 +436,10 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(9 / half, (camera.aspect < 1.4 ? 9.5 : 12) / (half * camera.aspect));
+    const dist = Math.max(9 / half, 11.45 / (half * camera.aspect));
     const dir = camera.position.clone().sub(controls.target);
     if (dir.lengthSq() < 0.01) dir.set(0.42, 0.2, 1);
-    camera.position.copy(controls.target).add(dir.setLength(dist));
+    camera.position.copy(controls.target).add(dir.setLength(dist * WIDE));
     baseDist = dist;
     controls.minDistance = dist * 0.9;
     controls.maxDistance = dist * 1.9;
@@ -449,15 +463,10 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
 
   const timer = new THREE.Timer();
   const v = new THREE.Vector3();
-  const liftEnd = 1 + liftClimbDuration();
-  const doorPos = new THREE.Vector3(CORE_X, GIFT / 2, 1.85);
-  const corridor = new THREE.Vector3(CORE_X - 1.6, floorY(LIFT_TARGET) + 0.06 + GIFT / 2, FRONT + 0.2);
-  const polePos = new THREE.Vector3(POLE_X, floorY(POLE_FLOOR) + 0.85 - 0.62, FRONT + 2.1);
-  const tiePos = new THREE.Vector3(2.4, 6.6, 4.2);
   const auntieSpot = new THREE.Vector3(CORE_X - 1.5, floorY(LIFT_TARGET) + 0.06, FRONT + 0.25);
   const shortsHome = heroShorts ? heroShorts.position.clone() : new THREE.Vector3();
   const voidDeck = new THREE.Vector3(-1.5, GIFT / 2, 1.2);
-  const ENDS = { lift: liftEnd + 2.9, pole: 3.6, tie: 7.2, empty: 1.4 };
+  const ENDS = { lift: duration, pole: duration, tie: 7.2, empty: 1.4 };
   let endingFired = false;
   const pop = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2);
   function stairs(t) {
@@ -500,50 +509,21 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
         spin = Math.sin(now * 23) * 0.15;
       } else v.y += Math.abs(Math.sin(now * 3)) * 0.3;
     } else if (route === 'lift') {
-      if (t < 1) arc(from, doorPos, t, 0.6);
-      else if (t < liftEnd) {
-        carFloor = liftFloorAt(t - 1);
-        v.set(CORE_X, floorY(carFloor) + GIFT / 2 + 0.05, 1.85);
-      } else {
-        // Wrong floor: the auntie pops out, takes the parcel, walks off. Then Santa steps out, too late.
-        carFloor = LIFT_TARGET;
-        const a = t - liftEnd;
-        auntie.scale.setScalar(pop(a / 0.35) * 1.3);
-        const walk = a < 0.6 ? 0 : a < 1.3 ? (a - 0.6) / 0.7 : 1 - Math.min((a - 1.3) / 1.0, 1) * 2.2;
-        auntie.position.copy(auntieSpot).setX(auntieSpot.x + walk * 0.6);
-        auntie.rotation.y = a < 1.3 ? Math.PI / 2 : -Math.PI / 2;
-        auntie.position.y += Math.abs(Math.sin(a * 10)) * 0.05;
-        if (a < 1.1) v.set(CORE_X, floorY(LIFT_TARGET) + GIFT / 2 + 0.05, 1.85);
-        else v.copy(auntie.position).add(new THREE.Vector3(walk < 0.5 ? -0.5 : 0.5, 0.45, 0.35));
-        if (a > 2.3) {
-          santa.scale.setScalar(pop((a - 2.3) / 0.35) * 1.2);
-          santa.position.set(CORE_X, floorY(LIFT_TARGET) + 0.06, 1.95);
-          santa.rotation.y = -0.4 + Math.sin(now * 4) * 0.4;
-        }
-      }
+      // Wide establishing view after the handoff, also used on a reload.
+      carFloor=LIFT_TARGET;
+      auntie.scale.setScalar(1.25);
+      auntie.position.copy(auntieSpot);
+      auntie.rotation.y=-.58;
+      v.copy(auntieSpot).add(new THREE.Vector3(-.41,.45,.32));
+      santa.scale.setScalar(1.2);
+      santa.position.set(CORE_X,floorY(LIFT_TARGET)+.06,1.95);
+      santa.rotation.y=-.51;
     } else if (route === 'pole') {
-      // Lands in the shorts, the shorts bulge, then both drop to the snow.
-      const target = shortsHome.clone().add(new THREE.Vector3(0, -0.25, 0));
-      if (t < 1.4) {
-        arc(from, target, t / 1.4, 4.5);
-        spin = (t / 1.4) * Math.PI * 3;
-      } else {
-        const drop = Math.max(0, t - 2.2);
-        const fall = Math.min(4.9 * drop * drop, target.y - 0.3);
-        const landed = fall >= target.y - 0.3;
-        const bounce = landed ? Math.abs(Math.sin((drop - Math.sqrt((target.y - 0.3) / 4.9)) * 9)) * Math.max(0, 0.4 - (drop - 1.2)) : 0;
-        if (heroShorts) {
-          heroShorts.scale.set(2, 2.2 + (t < 2.2 ? Math.sin(t * 20) * 0.15 : 0), 2);
-          heroShorts.position.copy(shortsHome).setY(shortsHome.y - fall + bounce + (landed ? 0.35 : 0));
-          heroShorts.position.z += Math.min(drop, 1) * 0.6;
-          heroShorts.rotation.set(landed ? -1.3 : 0, Math.PI / 2, landed ? 0 : drop * 2);
-        }
-        v.copy(target).setY(target.y - fall + bounce);
-        v.z += Math.min(drop, 1) * 0.6;
-        spin = landed ? 0.4 : drop * 6;
-      }
+      // Hold the parcel at the destination once the close-up has finished.
+      v.set(1.48,floorY(LIFT_TARGET)+.47,FRONT+1.12);
+      if(heroShorts)heroShorts.scale.setScalar(0);
     } else if (route === 'tie') {
-      // Lift upgrading: Santa takes the stairs, parcel overhead, slowly.
+      // Lift broken: Santa takes the stairs, parcel overhead, slowly.
       santa.scale.setScalar(pop(t / 0.4));
       if (t < 1.2) santa.position.lerpVectors(START, new THREE.Vector3(-5.2, 0.05, FRONT + 0.25), ease(t / 1.2));
       else santa.position.copy(stairs(t - 1.2));
@@ -567,11 +547,159 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   }
 
   let visible = true;
+  // Travel across the roof in world space so the orbit camera sees the
+  // same pass from every angle. Synchronise to the fireworks, even on resume.
+  let sleigh, night;
+  const shade=new THREE.MeshBasicMaterial({map:glow,color:0x290b10,transparent:true,depthWrite:false});
+  const shadows=new THREE.Group();
+  for(const [x,w,d] of [[1.9,3.7,1.7],[-.1,1.85,1],[-2.11,1.85,1]]){
+    const patch=new THREE.Mesh(new THREE.PlaneGeometry(w,d),shade);
+    patch.rotation.x=-Math.PI/2;
+    patch.position.x=x;
+    shadows.add(patch);
+  }
+  function ensureSleigh(){
+    if(!sleigh){
+      sleigh=buildSleigh();
+      scene.add(sleigh.group);
+    }
+    sleigh.group.visible=true;
+    return sleigh;
+  }
+  const flightCamera=camera.clone();
+  const grass=ground.material;
+  const asphalt=new THREE.MeshBasicMaterial({color:0x0a2432});
+  controls.addEventListener('start',()=>{ if(stage.hasAttribute('data-ride')) ride.end(); });
+  function chase(t){
+    if(!night){night=chaseSet(scene);night.add(shadows,bootShade);}
+    night.visible=true;
+    ground.material=asphalt;
+    const {point,orientation,eye,aim,bank,rest}=chasePose(t);
+    const {group,pose}=ensureSleigh();
+    group.position.copy(point);
+    group.rotation.copy(orientation);
+    group.scale.setScalar(SLEIGH_SCALE);
+    const seconds=Math.max(0,t-CHASE_SECONDS);
+    pose(t,rest,seconds);
+    const {hips,step}=rooftop(seconds);
+    bootShade.position.set(point.x-hips.x*SLEIGH_SCALE,H+.512,point.z-hips.z*SLEIGH_SCALE);
+    bootShade.material.opacity=step*.88;
+    callLight.material.color.setHex(seconds>=10?0x6bffac:0xffcd4d);
+    santa.visible=false;
+    shadows.position.set(point.x,H+.51,point.z);
+    shade.opacity=.85*THREE.MathUtils.smoothstep(t,22.88,24);
+    shadows.visible=shade.opacity>0;
+    ride.caption(t,landmark(t));
+    const pull=THREE.MathUtils.smoothstep(t,CHASE_SECONDS+10.6,CHASE_SECONDS+12);
+    flightCamera.copy(camera);
+    const normalFov=THREE.MathUtils.lerp(53,41,THREE.MathUtils.smoothstep(t,18,24));
+    flightCamera.fov=THREE.MathUtils.lerp(normalFov,camera.fov,pull);
+    flightCamera.updateProjectionMatrix();
+    flightCamera.position.copy(eye).lerp(camera.position,pull);
+    flightCamera.lookAt(aim.lerp(controls.target,pull));
+    flightCamera.rotateZ(-bank*.3);
+    return flightCamera;
+  }
+  function flyAboveRoof(elapsed) {
+    const progress=flyoverProgress(elapsed,reducedMotion);
+    if(progress===null){
+      if(sleigh) sleigh.group.visible=false;
+      return;
+    }
+    const {group,pose}=ensureSleigh();
+    const span=Math.max(26,baseDist*WIDE*.32*camera.aspect+9);
+    const x=(progress*2-1)*span;
+    const z=1.85*Math.cos(progress*2*Math.PI)+1.95;
+    group.position.set(1+x,14.66+.16*Math.sin(progress*Math.PI*3),z);
+    group.rotation.set(.12,-.18+.32*Math.sin(progress*Math.PI*2),.09*Math.cos(progress*Math.PI*3));
+    group.scale.setScalar(camera.aspect<1.42 ? 1.53 : 1.36);
+    pose(reducedMotion ? 0 : elapsed);
+  }
+  // Descend from a wide aerial view and settle into the player's current
+  // orbit, without modifying the controls or fighting a deliberate drag.
+  const arrivalCamera=camera.clone();
+  let descent=-Infinity;
+  controls.addEventListener('start',()=>{descent=-Infinity;});
+  function renderArrival(){
+    const f=(performance.now()-descent)/5000;
+    if(f>=1 || reducedMotion) return camera;
+    const weight=(1-f)*(1-f)*(1+2*f);
+    arrivalCamera.copy(camera);
+    const offset=camera.position.clone().sub(controls.target);
+    const angle=new THREE.Spherical().setFromVector3(offset);
+    angle.theta-=.68*weight;
+    angle.phi+=(.57-angle.phi)*weight;
+    angle.radius*=1+.45*weight;
+    const aim=controls.target.clone();
+    aim.y+=3*weight;
+    arrivalCamera.position.copy(aim).add(offset.setFromSpherical(angle));
+    arrivalCamera.lookAt(aim);
+    return arrivalCamera;
+  }
+  let delivery, finale=null;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const speaker=stage.querySelector('.speaker'),line=stage.querySelector('.dialogue');
+  const location=stage.querySelector('.shotName');
+  function finishFilm(cancel=false){
+    if(!finale)return;
+    const {preview}=finale;
+    finale=null;
+    sound.stopFilm();
+    stage.removeAttribute('data-finale');
+    controls.enabled=true;
+    if(!cancel && !preview){
+      endingFired=true;
+      onEnding?.(route);
+    }
+    if(stage.querySelector('.filmActions').contains(document.activeElement))stage.focus({preventScroll:true});
+  }
+  function playFilm(choice,preview=false){
+    if(!['lift','pole'].includes(choice)||motion.matches||paused)return false;
+    delivery??=buildDelivery(labelTexture,glow);
+    ride.end();
+    controls.enabled=false;
+    finale={choice,preview,start:null};
+    speaker.textContent=line.textContent=location.textContent='';
+    stage.dataset.finale=choice;
+    stage.scrollIntoView({behavior:'instant',block:'center'});
+    stage.focus({preventScroll:true});
+    kick();
+    return true;
+  }
+  function drawFilm(){
+    const {choice,preview}=finale;
+    const ms=performance.now();
+    finale.start??=ms;
+    const elapsed=(ms-finale.start)/1000;
+    if(elapsed>=duration || motion.matches){
+      finishFilm();
+      return false;
+    }
+    const [who,words]=dialogue(choice,elapsed);
+    if(line.textContent!==words){
+      speaker.textContent=who;
+      line.textContent=words;
+    }
+    const lift=choice==='lift';
+    const floor=Math.round(lift?liftBeat(elapsed).floor:8+poleBeat(elapsed).y/levelHeight);
+    const place=(preview?tr('Pratonton')+' · ':'')+tr(lift?'LIF A':'Ampaian')+' · '+(floor===11?tr('Bumbung'):tr('Tingkat {0}',floor));
+    if(location.textContent!==place)location.textContent=place;
+    if(visible && !document.hidden) sound.film(choice,language,elapsed);
+    delivery(renderer,camera.aspect,choice,elapsed,mouthAt(choice,elapsed,language));
+    return true;
+  }
+  stage.querySelector('#skipEnding').addEventListener('click',()=>finishFilm());
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && finale)finishFilm();});
+  motion.addEventListener('change',()=>{if(motion.matches)finishFilm();});
   let paused = false;
   let raf = 0;
   function frame() {
     raf = 0;
     timer.update();
+    if(finale && drawFilm()){
+      kick();
+      return;
+    }
     const dt = Math.min(timer.getDelta(), 0.05);
     const now = timer.getElapsed();
     const t = reducedMotion ? 99 : now - routeStart;
@@ -603,23 +731,14 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     if (chip) {
       const show = route === 'lift' && carFloor !== null;
       chip.hidden = !show;
-      if (show) chip.textContent = `LIFT A ${carFloor < LIFT_TARGET ? '▲' : '●'} ${Math.max(1, Math.round(carFloor))}`;
+      if (show) chip.textContent = `${tr('LIF A')} ${carFloor < LIFT_TARGET ? '▲' : '●'} ${Math.max(1, Math.round(carFloor))}`;
     }
 
     if (!reducedMotion) {
       for (const c of clothes) c.rotation.z = Math.sin(now * 2.4 + c.userData.phase) * 0.22;
       bulbs.forEach((b, i) => b.scale.setScalar(0.8 + 0.4 * (0.5 + 0.5 * Math.sin(now * 4 + i * 1.7))));
-      const a = now * 0.25;
-      sleigh.position.set(Math.cos(a) * 11 + 1, 13.2 + Math.sin(now * 1.3) * 0.6, Math.sin(a) * 9 - 1);
-      sleigh.rotation.set(0, -a - Math.PI / 2, Math.sin(now * 1.3) * 0.08);
       estate.update(now);
-      for (let i = 0; i < flakes; i++) {
-        let y = snowPos[i * 3 + 1] - dt * (0.9 + (i % 5) * 0.18);
-        if (y < 0) y += 22;
-        snowPos[i * 3 + 1] = y;
-        snowPos[i * 3] += Math.sin(now + i) * dt * 0.15;
-      }
-      snowGeo.attributes.position.needsUpdate = true;
+      updateGarlands(now);
       if (turnout < 0 && Math.random() < dt * 1.5) {
         const i = Math.floor(Math.random() * windows.count);
         const on = Math.random() < 0.5;
@@ -630,12 +749,9 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
       if (now - idleSince > 2.5) {
         const off = camera.position.clone().sub(controls.target);
         const sph = new THREE.Spherical().setFromVector3(off);
-        sph.theta += (Math.sin(now * 0.18) * 0.55 - sph.theta) * 0.01;
+        sph.theta += (VIEW_ANGLE + Math.sin(now * 0.2) * 0.044 - sph.theta) * 0.01;
         camera.position.copy(controls.target).add(v.setFromSpherical(sph));
       }
-    } else {
-      sleigh.position.set(-6, 14.5, 4);
-      sleigh.rotation.set(0, Math.PI, 0);
     }
 
     let alive = false;
@@ -659,46 +775,66 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     camera.position.y += shakeY;
     core.material = toon(route === 'lift' ? COLORS.coreLit : COLORS.core);
     {
-      const close = route === 'lift' || route === 'pole' || route === 'tie' || route === 'empty';
+      const close = showTime()===null && !endingFired && !!ENDS[route];
       const want = baseDist * (close ? 1 : WIDE);
       const off = camera.position.clone().sub(controls.target);
       const len = off.length();
       camera.position.copy(controls.target).add(off.setLength(len + (want - len) * (reducedMotion ? 1 : 0.03)));
     }
-    const goal = focus[route] ?? baseTarget;
+    const goal = endingFired || showTime()!==null ? baseTarget : focus[route] ?? baseTarget;
     const delta = goal.clone().sub(controls.target).multiplyScalar(reducedMotion ? 1 : 0.04);
     controls.target.add(delta);
     camera.position.add(delta);
     controls.update();
-    renderer.render(scene, camera);
-    if (visible && !paused && !document.hidden) raf = requestAnimationFrame(frame);
+    const flight=ride?.time()??null;
+    if(flight!==null) renderer.render(scene,chase(flight));
+    else {
+      if(night?.visible){night.visible=false;santa.visible=true;callLight.material.color.setHex(0xffcd4d);}
+      ground.material=grass;
+      flyAboveRoof(route==='round'?null:showTime());
+      renderer.render(scene,renderArrival());
+    }
+    kick();
   }
   const kick = () => { if (!raf && visible && !paused && !document.hidden) { raf = requestAnimationFrame(frame); } };
 
   new ResizeObserver(() => { fit(); kick(); }).observe(stage);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(stage);
-  document.addEventListener('visibilitychange', kick);
-  camera.position.set(9, 9, 24);
+  function updateVisibility(){
+    if(!visible || document.hidden) sound.stopFilm();
+    kick();
+  }
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; updateVisibility(); }).observe(stage);
+  document.addEventListener('visibilitychange', updateVisibility);
+  camera.position.set(baseTarget.x + Math.sin(VIEW_ANGLE)*24, 8.8, Math.cos(VIEW_ANGLE)*24);
   fit();
   kick();
 
   return {
     setRoute(next, { instant = false } = {}) {
       if (next === route) return;
+      finishFilm(true);
       from = next === 'round' || next === 'waiting' ? gift.position.clone() : START.clone();
       route = next;
       lastDing = 0;
+      const winning=next==='lift'||next==='pole';
       endingFired = false;
-      routeStart = timer.getElapsed() - (instant ? 99 : 0);
+      routeStart = timer.getElapsed() - (instant || winning ? 99 : 0);
+      const ballot=stage.nextElementSibling.getBoundingClientRect();
+      const engaged=stage.getBoundingClientRect().top<innerHeight && ballot.bottom>0;
+      if(winning && !instant && engaged && !document.hidden && !document.querySelector('dialog[open]'))playFilm(next);
       if (!touched) idleSince = timer.getElapsed();
       kick();
     },
-    setPaused(p) { paused = p; kick(); },
+    descend(){ descent=performance.now(); kick(); },
+    setPaused(p) { paused = p; if(p)finishFilm(); kick(); },
+    previewEnding(next){playFilm(next,true);},
     replay() {
       from = START.clone();
       lastDing = 0;
       endingFired = false;
-      routeStart = timer.getElapsed();
+      const winning=route==='lift'||route==='pole';
+      routeStart = timer.getElapsed()-(winning?99:0);
+      if(winning)playFilm(route);
       kick();
     },
     setTurnout(n) {
