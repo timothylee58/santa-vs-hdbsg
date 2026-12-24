@@ -1,7 +1,7 @@
 {
-  "name": "santa-vs-hdb",
+  "name": "santa-vs-pangsapuri",
   "version": "1.0.0",
-  "description": "No chimney. One parcel. Two terrible ideas. Vote live for the lift or the laundry pole and watch the leading route go wrong together.",
+  "description": "A Malaysian Christmas apartment voting game built on Santa vs. the HDB.",
   "main": "index.js",
   "scripts": {
     "test": "node --test src/story.test.js",

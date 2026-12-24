@@ -1,6 +1,6 @@
 // Santa visits each stop at local midnight on 25 Dec, so arrival in UTC = 25 Dec 00:00 minus the stop's UTC offset.
 // The third value nudges stops that share a time zone a few minutes apart so the sleigh still moves between them.
-export const HOME_STOP = 'Block 1225';
+export const HOME_STOP = 'Pangsapuri Seri KL';
 export const STOPS = [
   ['North Pole', 14, -60],
   ['Kiritimati', 14],
@@ -8,8 +8,8 @@ export const STOPS = [
   ['Sydney', 11],
   ['Tokyo', 9],
   ['Manila', 8, -12],
+  ['Singapore', 8, -5],
   [HOME_STOP, 8],
-  ['Kuala Lumpur', 8, 9],
   ['Bangkok', 7],
   ['Mumbai', 5.5],
   ['Dubai', 4],

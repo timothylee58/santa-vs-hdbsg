@@ -8,7 +8,7 @@ const FEEDS = [
   { id: 'workshop', cam: 'CAM 01 · WORKSHOP', svg: `<rect width="160" height="90" fill="#2a1f3d"/><rect y="62" width="160" height="6" fill="#59496e"/><g class="cBelt">${[0, 40, 80, 120, 160].map((x, i) => BOX(x, 50, ['#d63a31', '#1f8a4c', '#ffc83d', '#3fa9f5', '#d63a31'][i])).join('')}</g><g class="cElf"><circle cx="30" cy="36" r="6" fill="#ffd7b5"/><path d="M24 33 L36 33 L31 20Z" fill="#1f8a4c"/><rect x="24" y="42" width="12" height="14" rx="4" fill="#1f8a4c"/></g>` },
   { id: 'dock', cam: 'CAM 02 · SLEIGH DOCK', svg: `<rect width="160" height="90" fill="#1d2a44"/><rect y="70" width="160" height="20" fill="#e8f1ff"/><g class="cDockSleigh" transform="translate(50 46)">${SLEIGH}</g><g class="cLoad">${BOX(20, 58, '#ffc83d')}${BOX(118, 58, '#d63a31')}</g>` },
   { id: 'sky', cam: 'CAM 03 · SKY', svg: `<rect width="160" height="90" fill="#121c44"/><g fill="#fff" opacity=".7"><circle cx="20" cy="14" r="1"/><circle cx="70" cy="8" r="1.2"/><circle cx="130" cy="18" r="1"/><circle cx="100" cy="30" r=".8"/></g><path d="M0 90 V70 h20 v-12 h14 v12 h18 v-20 h16 v20 h22 v-8 h18 v8 h20 v-16 h14 v16 h18 V90Z" fill="#23357a"/><g class="cFly" transform="translate(0 20)">${SLEIGH}</g><g class="cDrop">${BOX(76, 30, '#ffc83d')}</g>` },
-  { id: 'home', cam: `CAM 04 · ${HOME_STOP.toUpperCase()} ROOF`, svg: `<rect width="160" height="90" fill="#1a2550"/><rect x="40" y="40" width="80" height="50" fill="#f2c6a0"/><rect x="36" y="36" width="88" height="6" fill="#c0392b"/><g fill="#ffe9a8">${[48, 64, 80, 96, 112].flatMap((x) => [50, 64, 78].map((y) => `<rect x="${x - 4}" y="${y}" width="6" height="6"/>`)).join('')}</g><text x="80" y="31" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">1225</text><g class="cHomeBox">${BOX(73, 22, '#d63a31')}</g>` }
+  { id: 'home', cam: `CAM 04 · ${HOME_STOP.toUpperCase()} ROOF`, svg: `<rect width="160" height="90" fill="#1a2550"/><rect x="40" y="40" width="80" height="50" fill="#f2c6a0"/><rect x="36" y="36" width="88" height="6" fill="#c0392b"/><g fill="#ffe9a8">${[48, 64, 80, 96, 112].flatMap((x) => [50, 64, 78].map((y) => `<rect x="${x - 4}" y="${y}" width="6" height="6"/>`)).join('')}</g><text x="80" y="31" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">SERI KL</text><g class="cHomeBox">${BOX(73, 22, '#d63a31')}</g>` }
 ];
 
 export function mountCctv(root, { now = () => Date.now() } = {}) {
@@ -31,7 +31,7 @@ export function mountCctv(root, { now = () => Date.now() } = {}) {
       workshop: s.phase === 'done' ? 'Elves asleep. Belt off.' : `Wrapping. ${sent} of ${s.stops.length - 2} cities sent`,
       dock: s.phase === 'before' ? 'Loading the sleigh' : s.phase === 'flying' ? 'Bay empty: sleigh is out' : 'Sleigh parked. Reindeer napping',
       sky: s.phase === 'flying' ? (s.index <= 0 ? 'Sleigh leaving the North Pole' : `Parcel dropped: ${here}`) : s.phase === 'before' ? 'No sleigh on radar yet' : 'Sky clear',
-      home: s.msToHome > 0 ? 'Waiting for the parcel…' : 'Parcel delivered. Check the shorts.'
+      home: s.msToHome > 0 ? 'Waiting for the parcel…' : 'Parcel delivered. Tengok ampaian jiran.'
     };
     for (const id in cap) by[id].querySelector('.camCap').textContent = cap[id];
     cams.forEach((c) => (c.querySelector('.camTime').textContent = t));
