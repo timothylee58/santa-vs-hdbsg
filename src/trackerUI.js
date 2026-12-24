@@ -1,7 +1,6 @@
-import { trackSanta, formatCountdown, HOME_STOP } from './tracker.js';
+import { trackSanta, formatCountdown, formatMalaysiaTime, HOME_STOP } from './tracker.js';
 
 const $ = (id) => document.getElementById(id);
-const time = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function mountTracker({ now = () => Date.now(), onFlyover }) {
   const route = $('route');
@@ -27,7 +26,7 @@ export function mountTracker({ now = () => Date.now(), onFlyover }) {
     dots.forEach((d, i) => d.classList.toggle('passed', i <= s.index));
     $('routeFill').style.width = s.progress * 100 + '%';
     $('routeSleigh').style.left = s.progress * 100 + '%';
-    $('routeHome').textContent = `${HOME_STOP} · ${time.format(s.home.at)}`;
+    $('routeHome').textContent = `${HOME_STOP} · ${formatMalaysiaTime(s.home.at)}`;
 
     let title, label, count, next;
     if (s.phase === 'before') {
@@ -41,7 +40,7 @@ export function mountTracker({ now = () => Date.now(), onFlyover }) {
       title = overHome ? 'Santa is over Pangsapuri Seri KL right now!' : s.msToHome > 0 ? `Santa just left ${here}` : `Santa is past Pangsapuri Seri KL, leaving ${here}`;
       label = s.msToHome > 0 ? 'Pangsapuri Seri KL in' : `${s.next.name} in`;
       count = formatCountdown(s.msToHome > 0 ? s.msToHome : s.msToNext);
-      next = `Next stop: ${s.next.name} at ${time.format(s.next.at)}`;
+      next = `Next stop: ${s.next.name} at ${formatMalaysiaTime(s.next.at)}`;
     } else {
       title = 'Santa is home. Ho ho ho.';
       label = 'Route complete';

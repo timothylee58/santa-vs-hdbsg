@@ -58,3 +58,6 @@ export function formatCountdown(ms) {
   const pad = (n) => String(n).padStart(2, '0');
   return d ? `${d}d ${pad(h)}h ${pad(m)}m` : h ? `${h}h ${pad(m)}m ${pad(sec)}s` : `${m}m ${pad(sec)}s`;
 }
+
+const myTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export function formatMalaysiaTime(ms) { return myTime.format(ms) + ' MYT'; }

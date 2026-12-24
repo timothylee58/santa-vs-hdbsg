@@ -134,7 +134,13 @@ $('replay').addEventListener('click', () => {
   sound.click();
   hideStamp();
   if (scene3d && stage.dataset.view === '3d') scene3d.replay();
-  else showStamp(stage.dataset.route);
+  else {
+    const route = stage.dataset.route;
+    stage.dataset.route = 'waiting';
+    void stage.offsetWidth;
+    stage.dataset.route = route;
+    showStamp(route);
+  }
 });
 
 function setRoute(route, instant) {

@@ -20,7 +20,7 @@ test('the lift stops at every floor before reaching the wrong one', () => {
   assert.equal(floorY(1), VOID_DECK);
   assert.ok(floorY(0.5) > 0 && floorY(0.5) < VOID_DECK);
 });
-import { trackSanta, formatCountdown, HOME_STOP, schedule } from './tracker.js';
+import { trackSanta, formatCountdown, HOME_STOP, schedule, formatMalaysiaTime } from './tracker.js';
 test('Santa tracker follows local midnight and reaches Pangsapuri Seri KL at 00:00 MYT', () => {
   const before = trackSanta(Date.UTC(2026, 11, 10, 12));
   assert.equal(before.phase, 'before');
@@ -49,4 +49,8 @@ test('Malaysia route is ordered and Singapore precedes home', () => {
   const home = stops.findIndex(s=>s.name===HOME_STOP);
   assert.equal(stops[home-1].name, 'Singapore');
   assert.equal(trackSanta(stops[home].at).msToHome, 0);
+});
+
+test('home arrival is rendered at midnight Malaysia time regardless of viewer timezone', () => {
+  assert.equal(formatMalaysiaTime(Date.UTC(2026,11,24,16)), 'Fri 00:00 MYT');
 });

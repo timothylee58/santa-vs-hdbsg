@@ -226,3 +226,5 @@ body{background:linear-gradient(180deg,#12355f 0%,#694a84 49%,#f4a46d 100%)}
 [hidden]{display:none!important}
 .stage{background:linear-gradient(180deg,#263b78 0%,#b16e9d 50%,#f6b775 100%)}
 .deck{background:#365d66}
+
+@media(max-width:440px){.routeHome{white-space:normal;text-align:center;width:min(190px,70%);line-height:1.2}.routeEnds{height:3.8em}.mast>span:first-child{font-size:.82rem}.hero .kicker{font-size:.65rem}}

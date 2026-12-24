@@ -2,7 +2,7 @@ export const DEFAULT_ROOM = 'pangsapuri-seri-kl';
 export const ROUND_SECONDS = 12;
 export const ENDINGS = {
   waiting: ['Santa tersangkut dekat flat', 'Mula pusingan 12 saat. Semua undi, semua tengok apa jadi.'],
-  round: ['Santa tunggu arahan korang', 'Undi dirahsiakan sampai masa tamat. Pilih yang paling havoc.'],
+  round: ['Santa tunggu arahan korang', 'Jumlah setiap pilihan disorok pada skrin sampai masa tamat. Pilih yang paling havoc.'],
   empty: ['Tak ada siapa undi', 'Santa tinggal parcel di lobi pangsapuri. Esok baru cuba lagi.'],
   tie: ['Santa terpaksa naik tangga', 'Lif rosak. Lapan tingkat, satu parcel, Santa dah pancit.'],
   lift: ['Adoi, salah tingkat!', 'Lif berhenti tiap tingkat. Makcik tingkat lapan ambil parcel dulu.'],
