@@ -33,13 +33,30 @@ mountCctv(document.getElementById('cctv'));
 const soundBtn = $('soundToggle');
 const soundButtons = [soundBtn, $('filmSound')];
 $('filmSound').append(soundBtn.querySelector('svg').cloneNode(true));
+const musicBtn = $('musicToggle');
+let score = true;
+try { score = localStorage.getItem('santa-sg-music') !== 'off'; } catch {}
+sound.setMusic(score);
 function showSound(on) {
+  musicBtn.setAttribute('aria-pressed',String(on && score));
+  musicBtn.title = tr(on && score ? 'Jeda muzik' : 'Mainkan muzik');
   for (const button of soundButtons) {
     button.setAttribute('aria-pressed', String(on));
     button.title = tr(on ? "Matikan bunyi" : "Hidupkan bunyi");
   }
   if (on && !reducedMotion) sound.warmFilm(language);
 }
+musicBtn.addEventListener('click', () => {
+  score = musicBtn.getAttribute('aria-pressed') !== 'true';
+  sound.setMusic(score);
+  if (score && !sound.enabled) sound.setEnabled(true);
+  showSound(sound.enabled);
+  try {
+    localStorage.setItem('santa-sg-music',score ? 'on' : 'off');
+    localStorage.setItem('santa-sg-sound',sound.enabled ? 'on' : 'off');
+  } catch {}
+});
+$('ride').addEventListener('click', () => sound.bells());
 showSound(false);
 onLanguage(()=>showSound(soundBtn.getAttribute('aria-pressed')==='true'));
 for (const button of soundButtons) button.addEventListener('click', () => {
@@ -51,7 +68,7 @@ for (const button of soundButtons) button.addEventListener('click', () => {
 try {
   if (localStorage.getItem('santa-sg-sound') === 'on') {
     showSound(true);
-    addEventListener('pointerdown', (e) => { if (e.target.closest('#soundToggle,#filmSound') || soundBtn.getAttribute('aria-pressed') !== 'true') return; showSound(sound.setEnabled(true)); }, { once: true });
+    addEventListener('pointerdown', (e) => { if (e.target.closest('#soundToggle,#filmSound,#musicToggle') || soundBtn.getAttribute('aria-pressed') !== 'true') return; showSound(sound.setEnabled(true)); }, { once: true });
   }
 } catch {}
 

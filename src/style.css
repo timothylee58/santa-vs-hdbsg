@@ -514,3 +514,13 @@ html[lang=zh-Hans] h1{font-family:Fraunces,Georgia,serif}
   .shotName{left:10px;max-width:calc(100% - 166px);line-height:1.15}
   .subtitles{bottom:3%;font-size:15px}
 }
+
+#musicToggle{width:44px;padding:0;border:1px solid #729c8a}
+#musicToggle:hover{background:#285e51}
+#musicToggle[aria-pressed=true]{background:#ffcf69;color:#15352f;border-color:#ffcf69}
+@media(max-width:420px){
+  .mast .actions{gap:4px}
+  #connection{flex:1;min-width:0;font-size:11px;overflow-wrap:anywhere}
+  #language{width:84px;padding-inline:5px;font-size:13px}
+}
+@media(max-width:355px){.mast .actions{gap:2px} #connection{font-size:10px;gap:3px;letter-spacing:-.35px} #language{width:77px}}
