@@ -25,7 +25,7 @@ function toonRamp() {
   return tex;
 }
 
-function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = 'Fredoka' } = {}) {
+function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = '"Plus Jakarta Sans"' } = {}) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -34,7 +34,7 @@ function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = 
   g.fillStyle = fg;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  lines.forEach(([text, size, y]) => { g.font = `700 ${size}px ${font}, Nunito, system-ui, sans-serif`; g.fillText(text, w / 2, y, w * 0.9); });
+  lines.forEach(([text, size, y]) => { g.font = `700 ${size}px ${font}, system-ui, sans-serif`; g.fillText(text, w / 2, y, w * 0.9); });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -211,25 +211,38 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
 
   // Fairy lights along the roof edge.
   const bulbs = [];
-  const bulbGeo = new THREE.SphereGeometry(0.09, 8, 6);
+  const bulbGeo = new THREE.SphereGeometry(0.115, 8, 6);
   const bulbColors = [0xffc83d, 0xd63a31, 0x3cc0ad, 0xffffff];
   for (let i = 0; i < 26; i++) {
     const b = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: bulbColors[i % 4] }));
     b.position.set(-W / 2 + 0.2 + i * ((W - 0.4) / 25), H + 0.02 - Math.sin((i % 5) / 4 * Math.PI) * 0.12, FRONT + 0.22);
     scene.add(b);
     const halo = new THREE.Sprite(glowMat(bulbColors[i % 4], 0.8));
-    halo.scale.setScalar(0.7);
+    halo.scale.setScalar(0.85);
     b.add(halo);
     bulbs.push(b);
   }
 
-  for (const [x, z, s] of [[-8.6, 3.2, 1.1], [10, 2.6, 0.9], [-9.8, -1.5, 0.8], [9.4, -2.2, 1.2]]) {
+  // Share one draw call across the four trees, even on mobile.
+  const trees = [[-8.6, 3.2, 1.24], [10, 2.6, 1.06], [-9.8, -1.5, 0.8], [9.4, -2.2, 1.2]];
+  const ornaments = new THREE.InstancedMesh(bulbGeo, new THREE.MeshBasicMaterial(), trees.length * 24);
+  const matrix = new THREE.Matrix4();
+  let index = 0;
+  for (const [x, z, s] of trees) {
     const tree = new THREE.Group();
     for (let k = 0; k < 3; k++) {
       const cone = new THREE.Mesh(new THREE.ConeGeometry(1.2 - k * 0.3, 1.3, 8), toon(COLORS.tree));
       cone.position.y = 0.9 + k * 0.75;
       cone.castShadow = true;
       tree.add(cone);
+      for (let j = 0; j < 8; j++) {
+        const angle = j * Math.PI / 4 + k * 0.4;
+        const radius = (0.96 - k * 0.24) * s;
+        const height = (0.51 + k * 0.75 + 0.07 * Math.cos(angle * 3)) * s;
+        matrix.makeScale(s, s, s).setPosition(x + Math.cos(angle) * radius, height, z + Math.sin(angle) * radius);
+        ornaments.setMatrixAt(index, matrix);
+        ornaments.setColorAt(index++, new THREE.Color(bulbColors[(j + k) % 4]));
+      }
     }
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: COLORS.ribbon }));
     star.position.y = 3.05;
@@ -241,6 +254,8 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     tree.scale.setScalar(s);
     scene.add(tree);
   }
+
+  scene.add(ornaments);
 
   const gift = new THREE.Group();
   box(GIFT, GIFT, GIFT, COLORS.gift, 0, 0, 0, gift);

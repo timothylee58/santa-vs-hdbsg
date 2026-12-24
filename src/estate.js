@@ -130,7 +130,7 @@ function labelTex(text) {
   g.fillStyle = '#1d2a44';
   g.fillRect(0, 0, 512, 100);
   g.fillStyle = '#ffc83d';
-  g.font = '700 64px Fredoka, Nunito, sans-serif';
+  g.font = '700 64px "Plus Jakarta Sans", sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(text, 256, 54);

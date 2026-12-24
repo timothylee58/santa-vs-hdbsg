@@ -130,10 +130,28 @@ function pop(choice) {
   b.classList.add('pop');
 }
 
+// Only decorate new endings and deliberate replays, never a page reload.
+let celebrateEnding = false;
+const ribbons = stage.querySelector('.ribbons');
+function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 32; i++) {
+    const piece = document.createElement('i');
+    piece.style.left = (i * 37 % 100) + '%';
+    piece.style.setProperty('--drift', (Math.random() * 110 - 55) + 'px');
+    piece.style.animationDelay = (Math.random() * 0.55) + 's';
+    piece.addEventListener('animationend', () => piece.remove(), { once: true });
+    ribbons.append(piece);
+  }
+}
+
 // The stamp lands when the scene finishes acting out the ending (or at once without 3D).
 function showStamp(route) {
   if (!STAMPS[route] || stage.dataset.route !== route) return;
   const el = $('stamp');
+  if (!el.hidden) return;
+  if (celebrateEnding && route !== 'empty') celebrate();
+  celebrateEnding = false;
   el.textContent = STAMPS[route];
   el.hidden = false;
   el.classList.remove('in');
@@ -143,12 +161,14 @@ function showStamp(route) {
   sound.sting();
 }
 function hideStamp() {
+  ribbons.replaceChildren();
   $('stamp').hidden = true;
   $('replay').hidden = true;
 }
 $('replay').addEventListener('click', () => {
   sound.click();
   hideStamp();
+  celebrateEnding = true;
   if (scene3d && stage.dataset.view === '3d') scene3d.replay();
   else {
     const route = stage.dataset.route;
@@ -162,6 +182,7 @@ $('replay').addEventListener('click', () => {
 function setRoute(route, instant) {
   if (stage.dataset.route === route) return;
   stage.dataset.route = route;
+  celebrateEnding = !instant;
   hideStamp();
   scene3d?.setRoute(route, { instant });
   if (!scene3d || stage.dataset.view !== '3d') setTimeout(() => showStamp(route), instant ? 0 : 900);
@@ -198,22 +219,32 @@ function show(lift, pole, total) {
 }
 
 let lastTotal = 0, voteFailed = false;
+const timeLeft = document.querySelector('.timeLeft');
+const wire = timeLeft.querySelector('.lightWire');
+const lights = Array.from({ length: ROUND_SECONDS }, () => wire.appendChild(document.createElement('i')));
+function showSeconds(seconds) {
+  const clock = $('roundClock');
+  const left = Math.min(seconds, ROUND_SECONDS);
+  if (clock.textContent === String(left)) return;
+  clock.textContent = left;
+  clock.setAttribute('aria-label', left + ' saat lagi');
+  clock.classList.toggle('hurry', left <= 3);
+  $('seconds').textContent = left + ' saat';
+  lights.forEach((light, i) => light.classList.toggle('lit', i < left));
+}
 function tickClock() {
   const phase = roundPhase(round, Date.now());
-  const clock = $('roundClock');
+  $('roundClock').hidden = timeLeft.hidden = phase !== 'open' && phase !== 'closing';
   if (phase === 'open') {
     const left = Math.ceil((new Date(round.ends_at).getTime() - Date.now()) / 1000);
-    clock.hidden = false;
-    clock.textContent = Math.min(left, ROUND_SECONDS);
-    clock.classList.toggle('hurry', left <= 3);
-    const hint = voted ? 'Undi diterima. Tunggu keputusan.' : 'Pilih satu cara untuk hantar parcel.';
+    showSeconds(left);
+    const hint = voted ? 'Dah masuk! Jom tengok Santa buat apa.' : 'Pilih satu cara untuk hantar parcel.';
     if (ready && !busy && !voteFailed && $('hint').textContent !== hint) $('hint').textContent = hint;
   } else if (phase === 'closing') {
-    clock.hidden = false;
-    clock.textContent = '0';
+    showSeconds(0);
     if (ready && $('hint').textContent !== 'Mengira undi…') $('hint').textContent = 'Mengira undi…';
     closeRound();
-  } else clock.hidden = true;
+  }
   controls();
 }
 
@@ -271,7 +302,7 @@ function connect() {
       const total = lift + pole;
       if (round && !round.outcome && total > lastTotal && lastTotal >= 0) { sound.blip(); scene3d?.burst('any'); }
       lastTotal = total;
-      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Mula lagi apabila semua dah bersedia.' : 'Semua pemain dalam bilik ini boleh mengundi.';
+      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Mula lagi apabila semua dah bersedia.' : 'Ajak kawan imbas QR untuk undi bersama.';
       show(lift, pole, total);
       tickClock();
     } catch (error) {
