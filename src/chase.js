@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { VIEW_ANGLE, scenery } from './city.js';
+import { roofCamera } from './rooftop.js';
 import { CHASE_SECONDS } from './flight.js';
 
 export const ROOF_Y=11.9;
@@ -26,12 +27,12 @@ export function chasePose(t) {
   const f=progress(t);
   const point=route.getPoint(f);
   // Clear the raised lift machinery before flaring above the roof.
-  point.y+=.58*ease(t,20,22.1)*(1-ease(t,22.45,23.75));
+  point.y+=2.76*ease(t,18,21.5)*(1-ease(t,22.25,23.98));
   const heading=route.getTangent(f);
   const ahead=route.getTangent(progress(t+.55));
   const past=route.getTangent(progress(t-.55));
   const parked=ease(t,21.6,24);
-  const rest=parked*(1-ease(t,28,29));
+  const rest=parked;
   const bank=THREE.MathUtils.clamp(past.cross(ahead).y*.54,-.32,.32)*(1-parked);
   const yaw=Math.atan2(-heading.z,heading.x);
   const pitch=Math.asin(heading.y)*(1-parked);
@@ -47,9 +48,7 @@ export function chasePose(t) {
   const aim=point.clone().addScaledVector(forward,1.4*(1-swing));
   aim.y+=1.28-.96*swing;
   aim.addScaledVector(right,-1.65*ease(t,11.5,13.6)*(1-ease(t,14,15.6)));
-  // Leave the camera on the roof as the team rises for the next delivery.
-  point.y+=4*ease(t,28,31);
-  point.x-=.86*Math.max(0,t-29)**2;
+  if(t>CHASE_SECONDS) roofCamera(t-CHASE_SECONDS,eye,aim);
   return {point,orientation,eye,aim,bank,rest};
 }
 

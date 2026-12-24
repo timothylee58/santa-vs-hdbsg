@@ -46,6 +46,7 @@
       <button id="ride"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1.5v13L14 8Z"/></svg>Ikut kereta luncur</button>
       <div class="rideHud">
         <div><strong id="rideTitle" role="status"></strong><small id="rideClock"></small></div>
+        <button id="skipToVote" hidden>Terus undi</button>
         <button id="leaveRide" aria-label="Keluar dari penerbangan">×</button>
       </div>
       <div class="flat"  aria-hidden="true"><canvas id="estateArt"></canvas><div class="gift"></div></div>
@@ -124,7 +125,7 @@
     </div>
     </div>
     <div class="skyShow"><span>Santa terbang di atas pangsapuri · 25 Dis, 00:00 MYT</span><button id="previewFireworks">Pratonton Santa dan bunga api</button></div>
-    <details><summary>CCTV Kutub Utara</summary><div class="cctv" id="cctv"></div></details>
+    <details id="kamera"><summary>CCTV Kutub Utara</summary><div class="cctv" id="cctv"></div></details>
   </section>
   <footer><span id="roomName"></span><button id="share"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 15 6-6m-5-2 3-3a5 5 0 1 1 7 7l-3 3m-3 3-3 3a5 5 0 1 1-7-7l3-3"/></svg><span>Salin link undi</span></button>
   <a href="https://supabase.com/" target="_blank" rel="noreferrer">Supabase Realtime<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>

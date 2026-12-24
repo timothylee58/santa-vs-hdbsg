@@ -1,49 +1,71 @@
 import { tr, onLanguage } from './language.js';
 import { trackSanta } from './tracker.js';
+import { artwork, feeds } from './poleArt.js';
 
-// Four fake North Pole CCTV feeds. Scenes are inline SVG animated by CSS; this module only swaps captions per tracker phase.
-const SLEIGH = '<g class="cSleigh"><rect x="0" y="8" width="34" height="11" rx="5" fill="#d63a31"/><circle cx="24" cy="4" r="4" fill="#ffd7b5"/><path d="M19 2 L30 0 L22 -7Z" fill="#d63a31"/><path d="M-2 22 H34 Q40 22 41 17" stroke="#ffc83d" stroke-width="2.5" fill="none"/><ellipse cx="54" cy="12" rx="9" ry="4" fill="#8a5a3c"/><circle cx="63" cy="7" r="3" fill="#8a5a3c"/><circle cx="66" cy="7" r="1.6" fill="#ff2b2b"/></g>';
-const BOX = (x, y, c) => `<g transform="translate(${x} ${y})"><g class="cBox"><rect width="14" height="12" rx="2" fill="${c}"/><path d="M7 0v12M0 6h14" stroke="#fff" stroke-width="2"/></g></g>`;
-
-const FEEDS = [
-  { id: 'workshop', cam: 'Bengkel', svg: `<rect width="160" height="90" fill="#2a1f3d"/><rect y="62" width="160" height="6" fill="#59496e"/><g class="cBelt">${[0, 40, 80, 120, 160].map((x, i) => BOX(x, 50, ['#d63a31', '#1f8a4c', '#ffc83d', '#3fa9f5', '#d63a31'][i])).join('')}</g><g class="cElf"><circle cx="30" cy="36" r="6" fill="#ffd7b5"/><path d="M24 33 L36 33 L31 20Z" fill="#1f8a4c"/><rect x="24" y="42" width="12" height="14" rx="4" fill="#1f8a4c"/></g>` },
-  { id: 'dock', cam: 'Kereta luncur', svg: `<rect width="160" height="90" fill="#1d2a44"/><rect y="70" width="160" height="20" fill="#e8f1ff"/><g class="cDockSleigh" transform="translate(50 46)">${SLEIGH}</g><g class="cLoad">${BOX(20, 58, '#ffc83d')}${BOX(118, 58, '#d63a31')}</g>` },
-  { id: 'sky', cam: 'Langit', svg: `<rect width="160" height="90" fill="#121c44"/><g fill="#fff" opacity=".7"><circle cx="20" cy="14" r="1"/><circle cx="70" cy="8" r="1.2"/><circle cx="130" cy="18" r="1"/><circle cx="100" cy="30" r=".8"/></g><path d="M0 90 V70 h20 v-12 h14 v12 h18 v-20 h16 v20 h22 v-8 h18 v8 h20 v-16 h14 v16 h18 V90Z" fill="#23357a"/><g class="cFly" transform="translate(0 20)">${SLEIGH}</g><g class="cDrop">${BOX(76, 30, '#ffc83d')}</g>` },
-  { id: 'home', cam: `Bumbung Seri KL`, svg: `<rect width="160" height="90" fill="#1a2550"/><rect x="40" y="40" width="80" height="50" fill="#f2c6a0"/><rect x="36" y="36" width="88" height="6" fill="#c0392b"/><g fill="#ffe9a8">${[48, 64, 80, 96, 112].flatMap((x) => [50, 64, 78].map((y) => `<rect x="${x - 4}" y="${y}" width="6" height="6"/>`)).join('')}</g><text x="80" y="31" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">SERI KL</text><g class="cHomeBox">${BOX(73, 22, '#d63a31')}</g>` }
-];
-
-export function mountCctv(root, { now = () => Date.now() } = {}) {
-  root.innerHTML = FEEDS.map((f) => `<button type="button" class="cam" data-feed="${f.id}" aria-pressed="false"><svg viewBox="0 0 160 90" aria-hidden="true">${f.svg}</svg><span class="camTag">${f.cam}</span><span class="camRec">● REC</span><span class="camTime"></span><span class="camCap"></span></button>`).join('');
-  const cams = [...root.querySelectorAll('.cam')];
-  const by = Object.fromEntries(cams.map((c) => [c.dataset.feed, c]));
-  cams.forEach((c) => c.addEventListener('click', () => {
-    const on = c.getAttribute('aria-pressed') !== 'true';
-    cams.forEach((o) => o.setAttribute('aria-pressed', 'false'));
-    c.setAttribute('aria-pressed', String(on));
-    root.classList.toggle('zoomed', on);
-  }));
-
-  function tick() {
-    const s = trackSanta(now());
-    const t = new Date(now()).toISOString().slice(11, 19) + 'Z';
-    const sent = Math.max(0, s.index);
-    const here = s.index >= 0 ? s.stops[s.index].name : 'North Pole';
-    const cap = {
-      workshop: s.phase === 'done' ? 'Semua dah tidur.' : tr('{0} daripada {1} destinasi',sent,s.stops.length-2),
-      dock: s.phase === 'before' ? 'Sedang memuatkan hadiah' : s.phase === 'flying' ? 'Santa dah berlepas' : 'Rusa sedang berehat',
-      sky: s.phase === 'flying' ? (s.index <= 0 ? 'Berlepas dari Kutub Utara' : tr('Dihantar ke {0}',tr(here==='Pangsapuri Seri KL'?'Kuala Lumpur':here))) : s.phase === 'before' ? 'Belum dikesan' : 'Langit cerah',
-      home: s.msToHome > 0 ? 'Menunggu parcel…' : 'Parcel dah sampai!'
+export function cameraCaptions(s){
+  const here=s.stops[Math.max(0,s.index)].name;
+  return {
+    workshop:s.phase==='done'?'Semua dah tidur.':s.phase==='before'?'Membungkus hadiah':tr('{0} daripada {1} destinasi',s.index,s.stops.length-2),
+    dock:s.phase==='before'?'Sedang memuatkan hadiah':s.phase==='flying'?'Santa dah berlepas':'Rusa sedang berehat',
+    sky:s.phase==='flying'?(s.index<=0?'Berlepas dari Kutub Utara':tr('Dihantar ke {0}',tr(here==='Pangsapuri Seri KL'?'Kuala Lumpur':here))):s.phase==='before'?'Belum dikesan':'Langit cerah',
+    home:s.msToHome>0?'Menunggu parcel…':'Santa dah tiba di KL!'
+  };
+}
+const shot=id=>`<svg aria-hidden="true" viewBox="0 0 640 360"><use href="#pole-${id}"/></svg>`;
+export function mountCctv(root,{now=()=>Date.now()}={}){
+  const details=root.closest('details');
+  let selected=0, paused=false, visible=false, timer;
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  function mount(){
+    root.innerHTML=artwork()+`<div class="monitor">
+      <div class="screen">${shot(feeds[0][0])}
+        <span class="channel"></span><time></time>
+        <button class="pauseCam"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/><path d="M6 3l15 9-15 9Z"/></svg></button>
+      </div>
+      <div class="nowPlaying" aria-live="polite"><strong></strong><span></span></div>
+    </div><div class="camRail">${feeds.map(([id],i)=>`<button class="cam" data-feed="${id}" aria-pressed="${i===0}">${shot(id)}<span><small>CAM 0${i+1}</small><b></b></span></button>`).join('')}</div>`;
+    const cams=root.querySelectorAll('.cam');
+    cams.forEach((cam,i)=>cam.onclick=()=>{
+      selected=i;
+      cams.forEach((c,j)=>c.setAttribute('aria-pressed',String(i===j)));
+      root.querySelector('.screen use').setAttribute('href','#pole-'+feeds[i][0]);
+      update();
+    });
+    root.querySelector('.pauseCam').onclick=()=>{paused=!paused;update();};
+  }
+  function update(){
+    clearTimeout(timer);
+    if(!details.open || !visible || document.hidden){
+      root.classList.add('frozen');
+      return;
+    }
+    if(!root.firstChild)mount();
+    const instant=now(), s=trackSanta(instant);
+    const write=(selector,text)=>{
+      const el=root.querySelector(selector);
+      if(el.textContent!==text)el.textContent=text;
     };
-    for (const id in cap) by[id].querySelector('.camCap').textContent = tr(cap[id]);
-    cams.forEach((c) => (c.querySelector('.camTime').textContent = t));
-    root.dataset.phase = s.phase;
-    root.dataset.home = s.msToHome > 0 ? 'waiting' : 'done';
+    const [id,title]=feeds[selected];
+    root.classList.toggle('frozen',paused || still.matches);
+    root.dataset.phase=s.phase;
+    root.dataset.home=s.msToHome>0?'waiting':'done';
+    write('.channel','CAM 0'+(selected+1)+'  ·  '+tr('Simulasi'));
+    write('time',new Date(instant+28800000).toISOString().slice(11,19)+' MYT');
+    write('.nowPlaying strong',tr(title));
+    write('.nowPlaying span',tr(cameraCaptions(s)[id]));
+    for(const [key,name] of feeds)write('[data-feed="'+key+'"] b',tr(name));
+    const toggle=root.querySelector('.pauseCam');
+    toggle.hidden=still.matches;
+    toggle.setAttribute('aria-label',tr(paused?'Sambung animasi':'Jeda animasi'));
+    timer=setTimeout(update,1000-instant%1000);
   }
-  function translateCams(){
-    FEEDS.forEach(f=>by[f.id].querySelector('.camTag').textContent=tr(f.cam));
-    tick();
+  details.addEventListener('toggle',update);
+  onLanguage(update);
+  still.addEventListener('change',update);
+  document.addEventListener('visibilitychange',update);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update();}).observe(root);
+  if(location.hash==='#kamera'){
+    details.open=true;
+    details.scrollIntoView({block:'start'});
   }
-  onLanguage(translateCams);
-  translateCams();
-  setInterval(tick, 1000);
 }

@@ -1,5 +1,17 @@
 // Malay is the original copy. Keep identifiers, vote values and room links language-neutral.
 const messages={
+  'Simulasi':['Simulation','模拟画面'],
+  'Santa dah tiba di KL!':['Santa has arrived in KL!','圣诞老人到吉隆坡了！'],
+  'Membungkus hadiah':['Wrapping presents','正在包装礼物'],
+  'Jeda animasi':['Pause animation','暂停动画'],
+  'Sambung animasi':['Resume animation','继续播放'],
+  'Turun dari kereta luncur':['Stepping off the sleigh','走下雪橇'],
+  'Karung hadiah Santa':['Santa grabs his sack','拿起礼物袋'],
+  'Menuju ke lif':['Heading to the lift','走向电梯'],
+  'Lif atau ampaian?':['Lift or laundry pole?','电梯还是晾衣杆？'],
+  'Terus undi':['Skip to vote','跳至投票'],
+  'Santa di bumbung':['Santa on the roof','圣诞老人在屋顶'],
+  'Batalkan pusingan':['Cancel start','取消开始'],
   'Ikut kereta luncur':['Ride with Santa','跟圣诞老人一起飞'],
   'Keluar dari penerbangan':['Exit flight','退出飞行'],
   'Santa dah mendarat!':['Santa has landed!','圣诞老人着陆了！'],

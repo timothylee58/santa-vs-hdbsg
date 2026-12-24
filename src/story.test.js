@@ -224,7 +224,7 @@ test('the chase joins in progress and touches down at Christmas midnight MYT',()
     assert.ok(Math.abs(point.y-.852*SLEIGH_SCALE-ROOF_Y)<1e-6);
     assert.ok(Math.abs(orientation.z)<1e-6 && Math.abs(orientation.x)<1e-6);
     assert.ok(point.equals(chasePose(at(3000)).point));
-    assert.ok(chasePose(at(8000)).point.y>point.y+3);
+    assert.ok(point.equals(chasePose(at(11999)).point));
   }
 });
 test('camera trails Santa past all three landmarks in order and clears each tower',()=>{
@@ -260,9 +260,48 @@ test('both runners clear the lift before settling within the roof',()=>{
     for(const z of [-.46,.46]){
       for(let x=-3.82;x<=-1;x+=.1){
         const foot=new Vector3(x,-.852-.052*(1-rest),z).multiplyScalar(SLEIGH_SCALE).applyEuler(orientation).add(point);
-        if(foot.x>=5.94 && foot.x<=8.06 && Math.abs(foot.z)<=1.36) assert.ok(foot.y>12.6);
+        if(foot.x>=6.66 && foot.x<=8.14 && Math.abs(foot.z)<=1.45) assert.ok(foot.y>14.86);
         if(frame===720) assert.ok(Math.abs(foot.z)<2.2 && foot.x<6 && foot.x>-2.3);
       }
     }
   }
+});
+
+import { rooftop } from './rooftop.js';
+import { roofCaption } from './flight.js';
+import { cameraCaptions } from './cctv.js';
+
+test('Santa steps down, picks up the sack, carries it to the lift and calls it',()=>{
+  assert.equal(rooftop(0).stand,0);
+  assert.equal(rooftop(3.5).step,1);
+  assert.ok(rooftop(4.5).bag.equals(rooftop(0).bag));
+  assert.equal(rooftop(4.5).reach,1);
+  assert.equal(rooftop(6.2).hoist,1);
+  assert.equal(rooftop(6.2).walk,0);
+  for(let frame=188;frame<360;frame++){
+    const {hips,bag}=rooftop(frame/30);
+    assert.ok(Math.abs(bag.x-hips.x-.91)<1e-6);
+    assert.ok(Math.abs(bag.y-hips.y-.51)<1e-6);
+    assert.ok(1.45-hips.x*SLEIGH_SCALE<6.3);
+    assert.ok(Math.abs(-.47-hips.z*SLEIGH_SCALE)<1.2);
+  }
+  assert.equal(rooftop(10.2).button,1);
+  assert.equal(rooftop(11).button,0);
+  assert.equal(rooftop(11).walk,1);
+});
+test('the rooftop story has five distinct captions in each language',()=>{
+  for(const locale of ['ms','en','zh-Hans']){
+    const captions=[0,2,4,7,10].map(s=>translate(locale,roofCaption(s)));
+    assert.equal(new Set(captions).size,5);
+    if(locale==='zh-Hans')for(const text of captions)assert.match(text,/\p{Script=Han}/u);
+  }
+});
+test('camera feeds track departure, KL touchdown and the return home',()=>{
+  const home=Date.UTC(2026,11,24,16);
+  const captions=offset=>cameraCaptions(trackSanta(home+offset));
+  assert.equal(captions(-10*3600000).dock,'Sedang memuatkan hadiah');
+  assert.equal(captions(-1).dock,'Santa dah berlepas');
+  assert.equal(captions(-1).home,'Menunggu parcel…');
+  assert.equal(captions(0).home,'Santa dah tiba di KL!');
+  assert.equal(captions(20*3600000).workshop,'Semua dah tidur.');
 });

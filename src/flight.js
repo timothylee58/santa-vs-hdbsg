@@ -67,3 +67,11 @@ export function chaseTime(timestamp,midnight) {
   const elapsed=CHASE_SECONDS+(timestamp-midnight)/1000;
   return elapsed>=0 && elapsed<CHASE_SECONDS+12 ? elapsed : null;
 }
+
+export function roofCaption(s){
+  if(s<1.35)return 'Santa dah mendarat!';
+  if(s<3.55)return 'Turun dari kereta luncur';
+  if(s<6.25)return 'Karung hadiah Santa';
+  if(s<9.8)return 'Menuju ke lif';
+  return 'Lif atau ampaian?';
+}

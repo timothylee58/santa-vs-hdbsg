@@ -212,6 +212,7 @@ function show(lift, pole, total) {
   const phase = roundPhase(round, Date.now());
   const n = round ? '#' + round.round_no + ' ' : '';
   if (phase === 'open' || phase === 'closing') {
+    if(stage.dataset.route!=='round') ride.end();
     // Suspense: the split stays hidden until the server closes the round.
     $('liftCount').textContent = '?';
     $('poleCount').textContent = '?';
@@ -340,7 +341,10 @@ function connect() {
     sound.click();
     busy = true;
     controls();
+    const previousRound=round?.round_no;
     try {
+      if(!await ride.beforeVote())return;
+      if(!ready || previousRound!==round?.round_no || (round && !round.outcome))return;
       const { error } = await db.rpc('santa_my_start_round', { p_room: room });
       if (error) throw error;
       lastTotal = 0;
@@ -351,6 +355,10 @@ function connect() {
     } finally {
       busy = false;
       controls();
+      if(!$('lift').disabled){
+        $('lift').scrollIntoView({behavior:'instant',block:'center'});
+        $('lift').focus({preventScroll:true});
+      }
     }
   });
 

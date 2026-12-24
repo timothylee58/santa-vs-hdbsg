@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { decorate } from './christmas.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { chasePose, chaseSet, landmark, SLEIGH_SCALE } from './chase.js';
+import { rooftop } from './rooftop.js';
 import { CHASE_SECONDS } from './flight.js';
 import { buildSleigh } from './sleigh.js';
 import { flyoverProgress } from './fireworks.js';
@@ -129,9 +130,9 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
   box(2.4, 1.3, 1.6, 0xb9c6dd, -3.5, H + 1.1, -0.4);
 
   const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: labelTexture([['PANGSAPURI', 96, 79], ['SERI KL', 108, 180]], { w: 1024, h: 256 }), transparent: true }));
-  roofSign.position.set(2.5, H + 1.15, FRONT - 0.2);
+  roofSign.position.set(-1.55, H + 1.15, FRONT - 0.2);
   scene.add(roofSign);
-  box(4.2, 1.15, 0.12, COLORS.roof, 2.5, H + 1.1, FRONT - 0.3);
+  box(4.2, 1.15, 0.12, COLORS.roof, -1.55, H + 1.1, FRONT - 0.3);
 
   const gable = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: labelTexture([['SERI KL', 126, 140]], { w: 512, h: 300, fg: '#d63a31' }), transparent: true }));
   gable.position.set(-W / 2 - 0.01, H - 1.6, 0);
@@ -181,12 +182,31 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
   }
 
   // Lift core with a glass slot so the car is visible climbing.
-  const core = box(2, H + 1.2, 2.6, COLORS.core, CORE_X, (H + 1.2) / 2, 0);
+  const core = box(2, H + .5, 2.6, COLORS.core, CORE_X, (H + .5) / 2, 0);
   box(1.1, H - 0.2, 0.05, 0x2b3552, CORE_X, (H - 0.2) / 2 + 0.1, 1.31);
   const liftCar = box(0.9, 0.82, 0.22, 0xb9c6dd, CORE_X, 0.45, 1.45);
   const liftSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['LIF A', 140, 128]], { w: 512, h: 256, fg: '#1d2a44' }), transparent: true }));
-  liftSign.position.set(CORE_X, H + 0.7, 1.32);
+  liftSign.position.set(CORE_X, H + 0.23, 1.32);
   scene.add(liftSign);
+  // Rooftop entrance to the same lift shaft. The illuminated sign faces the deck.
+  box(1.2,2.84,2.6,COLORS.core,7.4,H+1.92,0);
+  box(1.36,.15,2.78,COLORS.roof,7.4,H+3.38,0);
+  box(.095,2.27,1.75,0x122739,6.77,H+1.64,-.1);
+  for(const side of [-1,1]){
+    box(.09,2.18,.78,0x728ea4,6.71,H+1.59,-.1+side*.413);
+    box(.04,1.98,.065,0xabcbe0,6.65,H+1.58,-.1+side*.7);
+  }
+  box(.12,.44,1.27,0x0d2940,6.74,H+3.02,-.1);
+  const floorSign=liftSign.clone();
+  floorSign.material=new THREE.MeshBasicMaterial({map:labelTexture([['LIF A',139,169]],{w:512,h:256,fg:'#ffda77'}),transparent:true});
+  floorSign.position.set(6.67,H+3.02,-.1);
+  floorSign.rotation.y=-Math.PI/2;
+  scene.add(floorSign);
+  box(.1,.47,.27,0x182d40,6.74,H+1.56,1);
+  const callLight=box(.09,.145,.145,0xffd661,6.65,H+1.56,1);
+  callLight.material=new THREE.MeshBasicMaterial({color:0xffd661});
+  const bootShade=new THREE.Mesh(new THREE.PlaneGeometry(1.62,1.04),new THREE.MeshBasicMaterial({map:glow,color:0x260c17,transparent:true,depthWrite:false}));
+  bootShade.rotation.x=-Math.PI/2;
 
   // Laundry poles sticking out of flats, with clothes that sway.
   const clothes = [];
@@ -581,7 +601,7 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
   const asphalt=new THREE.MeshBasicMaterial({color:0x0a2432});
   controls.addEventListener('start',()=>{ if(stage.hasAttribute('data-ride')) ride.end(); });
   function chase(t){
-    if(!night){night=chaseSet(scene);night.add(shadows);}
+    if(!night){night=chaseSet(scene);night.add(shadows,bootShade);}
     night.visible=true;
     ground.material=asphalt;
     const {point,orientation,eye,aim,bank,rest}=chasePose(t);
@@ -589,12 +609,18 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
     group.position.copy(point);
     group.rotation.copy(orientation);
     group.scale.setScalar(SLEIGH_SCALE);
-    pose(t,rest);
+    const seconds=Math.max(0,t-CHASE_SECONDS);
+    pose(t,rest,seconds);
+    const {hips,step}=rooftop(seconds);
+    bootShade.position.set(point.x-hips.x*SLEIGH_SCALE,H+.512,point.z-hips.z*SLEIGH_SCALE);
+    bootShade.material.opacity=step*.88;
+    callLight.material.color.setHex(seconds>=10?0x6bffac:0xffcd4d);
+    santa.visible=false;
     shadows.position.set(point.x,H+.51,point.z);
-    shade.opacity=.85*THREE.MathUtils.smoothstep(t,22.88,24)*(1-THREE.MathUtils.smoothstep(t,28,29.5));
+    shade.opacity=.85*THREE.MathUtils.smoothstep(t,22.88,24);
     shadows.visible=shade.opacity>0;
     ride.caption(t,landmark(t));
-    const pull=THREE.MathUtils.smoothstep(t,CHASE_SECONDS+3,CHASE_SECONDS+9);
+    const pull=THREE.MathUtils.smoothstep(t,CHASE_SECONDS+10.6,CHASE_SECONDS+12);
     flightCamera.copy(camera);
     const normalFov=THREE.MathUtils.lerp(53,41,THREE.MathUtils.smoothstep(t,18,24));
     flightCamera.fov=THREE.MathUtils.lerp(normalFov,camera.fov,pull);
@@ -734,9 +760,9 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
     const flight=ride?.time()??null;
     if(flight!==null) renderer.render(scene,chase(flight));
     else {
-      if(night) night.visible=false;
+      if(night?.visible){night.visible=false;santa.visible=true;callLight.material.color.setHex(0xffcd4d);}
       ground.material=grass;
-      flyAboveRoof(showTime());
+      flyAboveRoof(route==='round'?null:showTime());
       renderer.render(scene,renderArrival());
     }
     if (visible && !paused && !document.hidden) raf = requestAnimationFrame(frame);
