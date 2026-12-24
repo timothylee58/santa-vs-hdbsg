@@ -54,3 +54,17 @@ test('Malaysia route is ordered and Singapore precedes home', () => {
 test('home arrival is rendered at midnight Malaysia time regardless of viewer timezone', () => {
   assert.equal(formatMalaysiaTime(Date.UTC(2026,11,24,16)), 'Fri 00:00 MYT');
 });
+
+import { trainX } from './lrt.js';
+test('the LRT starts beside the block and crosses the scene without jumping', () => {
+  assert.ok(trainX(0,0) < -10 && trainX(0,0) > -22);
+  assert.ok(trainX(5,0) > 10 && trainX(5,0) < 22);
+  for (let train=0; train<4; train++) {
+    for(let frame=1; frame<=60*60; frame++) {
+      const before = trainX((frame-1)/60,train);
+      const after = trainX(frame/60,train);
+      if (after < before) assert.ok(before > 80 && after < -80);
+      else assert.ok(Math.abs((after-before)*60 - 6.4) < 1e-8);
+    }
+  }
+});

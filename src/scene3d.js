@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { decorate } from './christmas.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { VIEW_ANGLE } from './city.js';
 import { buildEstate } from './estate.js';
 import { VOID_DECK, FLOOR_H, FLOORS, LIFT_TARGET, POLE_FLOOR, ease, floorY, liftFloorAt, liftClimbDuration } from './routes.js';
 
@@ -14,7 +16,7 @@ const START = new THREE.Vector3(3.2, GIFT / 2, 5.2);
 const COLORS = {
   facade: 0xf6ead6, ledge: 0xffffff, stripe: 0x3cc0ad, roof: 0xd63a31, core: 0xff9f80, coreLit: 0xffc83d,
   deck: 0x4b5a7a, pillar: 0xe9dcc4, glassDark: 0x5b6b9a, lit: 0xffc83d, curtain: 0x1f8a4c, pole: 0xc98a4b,
-  snow: 0xffffff, tree: 0x1f8a4c, gift: 0xd63a31, ribbon: 0xffc83d
+  tree: 0x1f8a4c, gift: 0xd63a31, ribbon: 0xffc83d
 };
 
 function toonRamp() {
@@ -86,7 +88,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   };
 
   scene.add(new THREE.HemisphereLight(0xb7c4ff, 0x5a4a9a, 1.35));
-  const lamp = new THREE.PointLight(0xffb86b, 30, 14, 1.6);
+  const lamp = new THREE.PointLight(0xffb86b, 16, 12, 1.6);
   lamp.position.set(2, 1.1, 4);
   scene.add(lamp);
   const sun = new THREE.DirectionalLight(0xdfe8ff, 1.9);
@@ -97,12 +99,12 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   sun.shadow.bias = -0.0008;
   scene.add(sun);
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), toon(0x3b8764));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), toon(0x28695c));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
   for (const [x, z, s] of [[-9, 6, 2.2], [10.5, 5, 1.6], [-12, -3, 3], [13, -4, 2.6], [0, 9, 1.4]]) {
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), toon(0x3b8764));
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), toon(0x28695c));
     mound.scale.y = 0.35;
     mound.position.set(x, 0, z);
     mound.receiveShadow = true;
@@ -346,13 +348,21 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   scene.add(sleigh);
 
   const starGeo = new THREE.BufferGeometry();
-  const starPos = new Float32Array(160 * 3);
-  for (let i = 0; i < 160; i++) {
+  const starPos = new Float32Array(280 * 3);
+  for (let i = 0; i < 280; i++) {
     const a = (Math.random() - 0.5) * Math.PI * 1.4;
-    starPos.set([Math.sin(a) * 60, 14 + Math.random() * 30, -Math.cos(a) * 60], i * 3);
+    starPos.set([Math.sin(a) * 60, 13 + Math.random() * 19, -Math.cos(a) * 60], i * 3);
   }
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff4c7, size: 0.35, fog: false, transparent: true, opacity: 0.9 })));
+
+  // Warm moonlight behind the city. The skyline and passing sleigh occlude it.
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(2.05,24,16), new THREE.MeshBasicMaterial({color:0xffedbc,fog:false}));
+  moon.position.set(-9.4,24.8,-68);
+  const moonGlow = new THREE.Sprite(glowMat(0xffc563,.44));
+  moonGlow.scale.setScalar(14);
+  moon.add(moonGlow);
+  scene.add(moon);
 
   // Pooled confetti: one instanced mesh, slots recycled, nothing allocated per vote.
   const POOL = 90;
@@ -391,20 +401,8 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   let lastDing = 0;
   let shakeY = 0;
 
-  const estate = buildEstate(scene, toon);
-  const flakes = 0; // No snowfall in tropical Kuala Lumpur.
-  const snowGeo = new THREE.BufferGeometry();
-  const snowPos = new Float32Array(flakes * 3);
-  for (let i = 0; i < flakes; i++) {
-    snowPos[i * 3] = (Math.random() - 0.5) * 44;
-    snowPos[i * 3 + 1] = Math.random() * 22;
-    snowPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
-  }
-  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.85, depthWrite: false }));
-  snow.visible = false;
-  scene.add(snow);
-
+  const estate = buildEstate(scene, toon, glowMat);
+  const updateGarlands = decorate(scene, glowMat, H);
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
     enableDamping: true, dampingFactor: 0.08, enablePan: false, enableZoom: false, rotateSpeed: 0.6,
@@ -437,10 +435,10 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(9 / half, (camera.aspect < 1.4 ? 9.5 : 12) / (half * camera.aspect));
+    const dist = Math.max(9 / half, 11.45 / (half * camera.aspect));
     const dir = camera.position.clone().sub(controls.target);
     if (dir.lengthSq() < 0.01) dir.set(0.42, 0.2, 1);
-    camera.position.copy(controls.target).add(dir.setLength(dist));
+    camera.position.copy(controls.target).add(dir.setLength(dist * WIDE));
     baseDist = dist;
     controls.minDistance = dist * 0.9;
     controls.maxDistance = dist * 1.9;
@@ -628,13 +626,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
       sleigh.position.set(Math.cos(a) * 11 + 1, 13.2 + Math.sin(now * 1.3) * 0.6, Math.sin(a) * 9 - 1);
       sleigh.rotation.set(0, -a - Math.PI / 2, Math.sin(now * 1.3) * 0.08);
       estate.update(now);
-      for (let i = 0; i < flakes; i++) {
-        let y = snowPos[i * 3 + 1] - dt * (0.9 + (i % 5) * 0.18);
-        if (y < 0) y += 22;
-        snowPos[i * 3 + 1] = y;
-        snowPos[i * 3] += Math.sin(now + i) * dt * 0.15;
-      }
-      snowGeo.attributes.position.needsUpdate = true;
+      updateGarlands(now);
       if (turnout < 0 && Math.random() < dt * 1.5) {
         const i = Math.floor(Math.random() * windows.count);
         const on = Math.random() < 0.5;
@@ -645,11 +637,11 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
       if (now - idleSince > 2.5) {
         const off = camera.position.clone().sub(controls.target);
         const sph = new THREE.Spherical().setFromVector3(off);
-        sph.theta += (Math.sin(now * 0.18) * 0.55 - sph.theta) * 0.01;
+        sph.theta += (VIEW_ANGLE + Math.sin(now * 0.2) * 0.044 - sph.theta) * 0.01;
         camera.position.copy(controls.target).add(v.setFromSpherical(sph));
       }
     } else {
-      sleigh.position.set(-6, 14.5, 4);
+      sleigh.position.set(-2, 14.5, 4);
       sleigh.rotation.set(0, Math.PI, 0);
     }
 
@@ -674,13 +666,13 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     camera.position.y += shakeY;
     core.material = toon(route === 'lift' ? COLORS.coreLit : COLORS.core);
     {
-      const close = route === 'lift' || route === 'pole' || route === 'tie' || route === 'empty';
+      const close = !endingFired && !!ENDS[route];
       const want = baseDist * (close ? 1 : WIDE);
       const off = camera.position.clone().sub(controls.target);
       const len = off.length();
       camera.position.copy(controls.target).add(off.setLength(len + (want - len) * (reducedMotion ? 1 : 0.03)));
     }
-    const goal = focus[route] ?? baseTarget;
+    const goal = endingFired ? baseTarget : focus[route] ?? baseTarget;
     const delta = goal.clone().sub(controls.target).multiplyScalar(reducedMotion ? 1 : 0.04);
     controls.target.add(delta);
     camera.position.add(delta);
@@ -693,7 +685,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   new ResizeObserver(() => { fit(); kick(); }).observe(stage);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(stage);
   document.addEventListener('visibilitychange', kick);
-  camera.position.set(9, 9, 24);
+  camera.position.set(baseTarget.x + Math.sin(VIEW_ANGLE)*24, 8.8, Math.cos(VIEW_ANGLE)*24);
   fit();
   kick();
 

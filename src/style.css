@@ -257,6 +257,8 @@ dialog::backdrop{background:#0b251fba}
 @media(max-width:680px){
   .mast .wrap{min-height:72px}
   h1{font-size:21px;gap:6px;max-width:178px;flex-shrink:1}
+  .mast .wrap{flex-wrap:wrap;gap:4px;padding-block:6px}
+  #connection{max-width:74px;overflow-wrap:anywhere}
   .holly{width:28px}
   #showQr span{display:none}
   #showQr,#soundToggle{padding:8px}
@@ -299,3 +301,18 @@ dialog::backdrop{background:#0b251fba}
   #startRound small{padding-left:10px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}button:enabled:active,summary:active{transform:none}}
+
+/* Keep the towers clear at the sides of the stage. */
+.stage[data-view="3d"] .stageLabel { display:none }
+.stage[data-view="3d"] .viewToggle { top:auto; bottom:12px }
+.stage[data-view="3d"]:has(.replay:not([hidden]),.liftChip:not([hidden])) .viewToggle {
+  bottom:auto;
+  top:8px;
+  right:50%;
+  transform:translateX(50%);
+}
+.stage[data-view="3d"] .roundClock { left:50%; transform:translateX(-50%); top:8px }
+@media(max-width:680px){
+  .stage[data-view="3d"] .viewToggle { bottom:6px }
+  .stage[data-view="3d"] .dragHint { bottom:6px; font-size:11px }
+}
