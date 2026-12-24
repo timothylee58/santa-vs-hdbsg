@@ -411,3 +411,11 @@ test('late loads cannot start a skipped film, and changing language keeps effect
   dub.stop();
   assert.equal(active.size,0);
 });
+
+test('CAM 04 uses the Singapore skyline in the shared rooftop artwork',async()=>{
+  const {feeds}=await import('./poleArt.js');
+  const [id,,draw]=feeds[3];
+  assert.equal(id,'home');
+  const svg=draw();
+  for(const label of ['marina-bay-sands','singapore-flyer','BLK 1225']) assert.ok(svg.includes(label));
+});

@@ -81,17 +81,27 @@ function sky(){
     '<g class="airborne">'+at(256,149,.93,team)+row(16,i=>star(i*8,166+7*Math.sin(i),2+i%5))+'</g>'+flurry;
 }
 function home(){
-  const tower=at(0,0,1,rect(-3,-126,6,143,'#9eccff')+bulb(0,-126,3)+
-    row(5,i=>rect(-7-4*i,-100+21*i,14+8*i,45+i*22,'#4573a7',3))+
-    row(20,i=>rect(-8-4*Math.min(i>>1,4),-96+9*i,16+8*Math.min(i>>1,4),3,'#c6f2ff')));
+  // Marina Bay Sands, with a continuous cantilevered SkyPark above three towers.
+  const sands='<g id="marina-bay-sands">'+row(3,i=>at(22+49*i,102,1,
+    rect(0,0,37,196,'#296190')+rect(3,0,5,196,'#538ab8')+
+    row(30,j=>rect(0,4+j*6,37,1.7,j%5?'#97dcee':gold))+
+    rect(0,0,2,196,snow)+rect(35,0,2,196,snow)))+
+    row(13,i=>dot(29+i*10,86,4+i%4,'#36ad8c'))+
+    path('M5 86H180Q176 100 158 104H30Q13 102 5 86',snow)+
+    rect(5,84,175,5,'#71ebe7',2)+rect(20,96,149,4,gold,2)+'</g>';
+  const flyer='<g id="singapore-flyer" transform="translate(556 153)">'+
+    path('M-36 144 -4 -4H4L36 144H26L0 17 -26 144Z','#a2cfe2')+
+    '<circle r="67" fill="none" stroke="#ffe49d" stroke-width="3"/>'+
+    row(28,i=>`<g transform="rotate(${i*360/28})">`+
+      (i%2?'':rect(-.6,-67,1.2,67,'#8cb6dc'))+
+      rect(-5,-70,10,6,i%2?'#ff9386':'#78efff',3)+'</g>')+
+    dot(0,0,8,snow)+bulb(0,0,5)+'</g>';
   return night+row(21,i=>{
     const y=160+(115*i)%87;
     return rect(i*32,y,31,210,'#173658')+row(7,j=>rect(i*32+4,y+7+12*j,21,4,(i+j)%3?'#4273a4':gold));
-  })+at(69,189,1,tower)+at(134,189,1,tower)+rect(84,169,36,9,'#a4dbff')+
-    path('M534 280 549 96 561 96 572 280','#b2d2ed')+rect(552,41,6,74,red)+bulb(555,41,4)+
-    path('M517 121H594L571 151H538Z',gold)+rect(517,115,77,16,red,9)+rect(513,120,86,5,snow)+
+  })+sands+flyer+
     rect(172,167,308,202,'#ffa17a')+rect(153,147,345,23,red)+rect(209,110,236,41,'#a82832',5)+
-    '<text x="327" y="138" font-family="sans-serif" font-weight="800" font-size="24" text-anchor="middle" fill="#fff5cf">1225</text>'+
+    '<text x="327" y="138" font-family="sans-serif" font-weight="800" font-size="24" text-anchor="middle" fill="#fff5cf">BLK 1225</text>'+
     row(3,j=>row(7,i=>rect(190+41*i,180+49*j,29,38,(i+j)%4?'#ffdd89':'#39608a')+rect(203+41*i,180+49*j,3,38,ink))+
       rect(162,208+49*j,328,12,snow))+
     row(20,i=>bulb(165+i*17,167+8*Math.abs(Math.sin(i*.65)),3))+
