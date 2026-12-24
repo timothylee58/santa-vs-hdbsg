@@ -11,18 +11,18 @@ export const scripts={
   lift:[
     [0,'Santa','Tingkat lapan. Senang je!','Level eight. Can lah!','八楼而已，容易啦！'],
     [2.8,'Santa','Eh, siapa tekan semua butang?','Wah, who pressed every floor?','咦，谁把每层都按了？'],
-    [5.5,'Uncle','Santa! Kopi O kurang gula!','Santa! Kopi O, less sugar!','圣诞老人！咖啡乌，少糖！'],
+    [5.5,'Uncle','Santa! Kopi O kurang gula!','Santa! Kopi O, less sugar!','咖啡乌，少糖！'],
     [8.6,'Santa','Saya hantar hadiah, bukan kopi!','Uncle, I deliver gifts, not kopi!','叔叔，我送礼物，不送咖啡啦！'],
-    [11.5,'Auntie','Ha, parcel saya! Dah bayar online!','My parcel ah? I got free shipping!','我的包裹！我已经线上付款了！'],
-    [14.2,'Santa','Auntie! Itu untuk 8B. Ini 8A!','Auntie! Eight B! You stay eight A!','阿姨！那是给8B的，这里是8A！']
+    [11.5,'Auntie','Ha, parcel saya! Dah bayar online!','My parcel ah? I got free shipping!','我的包裹！'],
+    [14.2,'Santa','Auntie! Itu 8B. Ini 8A!','Auntie! Eight B! You stay eight A!','阿姨！那是给8B的，这里是8A！']
   ],
   pole:[
     [0,'Santa','Jalan pintas ke tingkat lapan!','Shortcut lah. Trust me.','抄近路去八楼！'],
-    [2.6,'Uncle','Oi! Ini tingkat tujuh lah!','Eh, seventh floor only, bro!','喂！这里是七楼啦！'],
+    [2.6,'Uncle','Bang, ini baru tingkat tujuh!','Eh, seventh floor only, bro!','喂！这里是七楼啦！'],
     [5.2,'Santa','Aduh… kena panjat balik.','Alamak. Overshot already.','哎哟……又得爬上去。'],
-    [8,'Auntie','Santa, jangan tarik! Baru jemur!','Oi! My laundry just dry leh!','圣诞老人，别拉！我刚晾的！'],
+    [8,'Auntie','Santa, jangan tarik! Baru jemur!','Oi! My laundry just dry leh!','别拉！我刚晾的！'],
     [11,'Auntie','Wah, masuk bakul terus!','Wah! Basket also can catch!','哇，直接掉进我的篮子了！'],
-    [14,'Santa','Siapa bagi saya seluar ni?','Who gave me National Service shorts?','谁送我一条圣诞短裤啊？']
+    [14,'Santa','Siapa bagi saya seluar ni?','Who gave me NS shorts?','谁送我一条圣诞短裤啊？']
   ]
 };
 export function dialogue(route,t,lang=language){

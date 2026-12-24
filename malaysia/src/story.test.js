@@ -402,12 +402,18 @@ test('late loads cannot start a skipped film, and changing language keeps effect
   dub.warm('zh-Hans');
   await new Promise(resolve=>setImmediate(resolve));
   dub.frame('pole','ms',2);
-  assert.deepEqual(active.get('/voice/pole-ms.mp3?edition=my'),[10,2]);
+  assert.deepEqual(active.get('/voice/pole-ms.mp3?edition=my&v=2'),[10,2]);
   ctx.currentTime++;
   dub.frame('pole','zh-Hans',3);
   assert.equal(active.size,2);
-  assert.deepEqual(active.get('/voice/pole-fx.mp3?edition=my'),[10,2]);
-  assert.deepEqual(active.get('/voice/pole-zh.mp3?edition=my'),[11,3]);
+  ctx.outputLatency=.12;
+  ctx.baseLatency=.01;
+  assert.ok(Math.abs(dub.audibleTime('pole','zh-Hans',3)-2.87)<1e-6);
+  assert.equal(dub.audibleTime('pole','ms',3),3);
+  ctx.getOutputTimestamp=()=>({contextTime:10.9,performanceTime:performance.now()-20});
+  assert.ok(Math.abs(dub.audibleTime('pole','zh-Hans',3)-2.92)<.02);
+  assert.deepEqual(active.get('/voice/pole-fx.mp3?edition=my&v=2'),[10,2]);
+  assert.deepEqual(active.get('/voice/pole-zh.mp3?edition=my&v=2'),[11,3]);
   dub.stop();
   assert.equal(active.size,0);
 });
@@ -426,11 +432,11 @@ test('MY voice takes match their route and language',async()=>{
   // Update these fingerprints only when replacing the corresponding recordings.
   const takes={
     "lift-en": "ddeea5e7150767f83b7f048da255877f1eb77b1ecb0ddb0852a70e78d8899ac6",
-    "lift-ms": "084a0c1dd8d1b1f56293d48ba7ce6d6bb3352171a3f4c94ccecdf7d6b236aad3",
-    "lift-zh": "e6035436f8e19a442d4bb66fee96744bef4e819c539e11d64aca5854511ebd53",
-    "pole-en": "eb891628171930ebc940618ea2b39566d674431a229f117c59362d70aa6f273d",
-    "pole-ms": "e93886f05b23b3bd1109956747dd1baa85c235267075b28b3ccc0166e86176fb",
-    "pole-zh": "e203287695ef00bdf8beaa4071043d6c56698fc9c09430c147c16a8f978b8936"
+    "lift-ms": "a4ad355105f084309f06b70c4fd7ec69b31a0c15c8575ddf70ba7474ff97647e",
+    "lift-zh": "90e715d37d8cb1ea89b46d9da67e3f89923c5a33fa5a1f3fc4a714de0bee1b59",
+    "pole-en": "2e334a90d24871058ce399f10348cae7db8e172f22a84b4edc16f96efa3a6a29",
+    "pole-ms": "459014502c7b3252a06a1c0287697b12e1453b3b1aa879af1dbbaca261532c96",
+    "pole-zh": "ddcd516b01f4d46bf0ef9fb7e95795e6c2754a6ccde2ee163d08ec6ec6c44c6c"
 };
   for(const [key,expected] of Object.entries(takes)){
     const bytes=readFileSync(new URL('../public/voice/'+key+'.mp3',import.meta.url));
