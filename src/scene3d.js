@@ -2,6 +2,8 @@ import { tr } from './language.js';
 import * as THREE from 'three';
 import { decorate } from './christmas.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { chasePose, chaseSet, landmark, SLEIGH_SCALE } from './chase.js';
+import { CHASE_SECONDS } from './flight.js';
 import { buildSleigh } from './sleigh.js';
 import { flyoverProgress } from './fireworks.js';
 import { VIEW_ANGLE } from './city.js';
@@ -61,7 +63,7 @@ function glowTexture() {
   return tex;
 }
 
-export function mountScene(stage, { reducedMotion = false, showTime=()=>null, onLiftFloor, onEnding } = {}) {
+export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ride, onLiftFloor, onEnding } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -557,19 +559,58 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, on
   let visible = true;
   // Travel across the roof in world space so the orbit camera sees the
   // same pass from every angle. Synchronise to the fireworks, even on resume.
-  let sleigh;
+  let sleigh, night;
+  const shade=new THREE.MeshBasicMaterial({map:glow,color:0x290b10,transparent:true,depthWrite:false});
+  const shadows=new THREE.Group();
+  for(const [x,w,d] of [[1.9,3.7,1.7],[-.1,1.85,1],[-2.11,1.85,1]]){
+    const patch=new THREE.Mesh(new THREE.PlaneGeometry(w,d),shade);
+    patch.rotation.x=-Math.PI/2;
+    patch.position.x=x;
+    shadows.add(patch);
+  }
+  function ensureSleigh(){
+    if(!sleigh){
+      sleigh=buildSleigh();
+      scene.add(sleigh.group);
+    }
+    sleigh.group.visible=true;
+    return sleigh;
+  }
+  const flightCamera=camera.clone();
+  const grass=ground.material;
+  const asphalt=new THREE.MeshBasicMaterial({color:0x0a2432});
+  controls.addEventListener('start',()=>{ if(stage.hasAttribute('data-ride')) ride.end(); });
+  function chase(t){
+    if(!night){night=chaseSet(scene);night.add(shadows);}
+    night.visible=true;
+    ground.material=asphalt;
+    const {point,orientation,eye,aim,bank,rest}=chasePose(t);
+    const {group,pose}=ensureSleigh();
+    group.position.copy(point);
+    group.rotation.copy(orientation);
+    group.scale.setScalar(SLEIGH_SCALE);
+    pose(t,rest);
+    shadows.position.set(point.x,H+.51,point.z);
+    shade.opacity=.85*THREE.MathUtils.smoothstep(t,22.88,24)*(1-THREE.MathUtils.smoothstep(t,28,29.5));
+    shadows.visible=shade.opacity>0;
+    ride.caption(t,landmark(t));
+    const pull=THREE.MathUtils.smoothstep(t,CHASE_SECONDS+3,CHASE_SECONDS+9);
+    flightCamera.copy(camera);
+    const normalFov=THREE.MathUtils.lerp(53,41,THREE.MathUtils.smoothstep(t,18,24));
+    flightCamera.fov=THREE.MathUtils.lerp(normalFov,camera.fov,pull);
+    flightCamera.updateProjectionMatrix();
+    flightCamera.position.copy(eye).lerp(camera.position,pull);
+    flightCamera.lookAt(aim.lerp(controls.target,pull));
+    flightCamera.rotateZ(-bank*.3);
+    return flightCamera;
+  }
   function flyAboveRoof(elapsed) {
     const progress=flyoverProgress(elapsed,reducedMotion);
     if(progress===null){
       if(sleigh) sleigh.group.visible=false;
       return;
     }
-    if(!sleigh){
-      sleigh=buildSleigh();
-      scene.add(sleigh.group);
-    }
-    const {group,pose}=sleigh;
-    group.visible=true;
+    const {group,pose}=ensureSleigh();
     const span=Math.max(26,baseDist*WIDE*.32*camera.aspect+9);
     const x=(progress*2-1)*span;
     const z=1.85*Math.cos(progress*2*Math.PI)+1.95;
@@ -690,8 +731,14 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, on
     controls.target.add(delta);
     camera.position.add(delta);
     controls.update();
-    flyAboveRoof(showTime());
-    renderer.render(scene, renderArrival());
+    const flight=ride?.time()??null;
+    if(flight!==null) renderer.render(scene,chase(flight));
+    else {
+      if(night) night.visible=false;
+      ground.material=grass;
+      flyAboveRoof(showTime());
+      renderer.render(scene,renderArrival());
+    }
     if (visible && !paused && !document.hidden) raf = requestAnimationFrame(frame);
   }
   const kick = () => { if (!raf && visible && !paused && !document.hidden) { raf = requestAnimationFrame(frame); } };

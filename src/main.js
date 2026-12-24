@@ -1,6 +1,7 @@
 import { mountLanguage, onLanguage, say, tr } from './language.js';
 import { createClient } from '@supabase/supabase-js';
 import { ENDINGS, STAMPS, ROUND_SECONDS, readRoom, roundPhase } from './story.js';
+import { mountRide } from './ride.js';
 import { showLanding } from './landing.js';
 import { mountTracker } from './trackerUI.js';
 import { mountCctv } from './cctv.js';
@@ -53,12 +54,19 @@ let scene3d = null;
 const stage = $('stage');
 const fireworks=mountFireworks(stage, $('previewFireworks'));
 const showTime=fireworks.elapsed;
+const ride=mountRide(stage,fireworks);
 mountTracker({
   onFlyover: () => { sound.click(); flyover.fly(); },
-  onArrival: preview=>showLanding({stage,preview,fireworks,scene:scene3d})
+  canChase:ride.available,
+  onApproach:()=>{if(ride.available()) showLanding({stage,ride});},
+  onArrival:preview=>{
+    if(ride.available()) showLanding({stage,ride,preview});
+    else showLanding({stage,preview,fireworks,scene:scene3d});
+  }
 });
 const toggle = stage.querySelector('.viewToggle');
 function setView(view) {
+  if(view==='flat' && stage.hasAttribute('data-ride')) ride.end();
   stage.dataset.view = view;
   for (const b of toggle.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   scene3d?.setPaused(view !== '3d');
@@ -67,7 +75,7 @@ function setView(view) {
 }
 toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) { sound.click(); setView(v); } });
 import('./scene3d.js').then(({ mountScene }) => {
-  scene3d = mountScene(stage, { reducedMotion, showTime, onLiftFloor: (f) => sound.ding(f), onEnding: showStamp });
+  scene3d = mountScene(stage, { reducedMotion, showTime, ride, onLiftFloor: (f) => sound.ding(f), onEnding: showStamp });
   scene3d.setRoute(stage.dataset.route, { instant: true });
   if (STAMPS[stage.dataset.route]) showStamp(stage.dataset.route);
   toggle.hidden = false;

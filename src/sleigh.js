@@ -114,18 +114,18 @@ export function buildSleigh() {
     group.add(mesh);
     return {mesh,nodes};
   });
-  function pose(t) {
-    cart.position.y=.052*Math.sin(t*3);
+  function pose(t,rest=0) {
+    cart.position.y=.052*Math.sin(t*3)*(1-rest);
     team.forEach(({deer,legs},i)=>{
       const phase=t*6-i*1.56;
-      deer.position.set(.13+i*2.58,.055+i*.25+.098*Math.sin(phase),0);
-      deer.rotation.z=.1*Math.sin(phase+.7);
-      for(const {leg,sign,side} of legs) leg.rotation.z=sign*(.78+.55*Math.sin(phase+side*.54));
+      deer.position.set(.13+i*2.58,(.055+i*.25+.098*Math.sin(phase))*(1-rest)+.08*rest,0);
+      deer.rotation.z=.1*Math.sin(phase+.7)*(1-rest);
+      for(const {leg,sign,side} of legs) leg.rotation.z=sign*((.78+.55*Math.sin(phase+side*.54))*(1-rest)+.1*rest);
     });
     glitter.forEach((spark,i)=>{
       const a=(i*.618+t*.69)%1;
       spark.position.set(-3.45-4.5*a,-.57+a*(.72*Math.sin(i*44)-.35)+.18*Math.sin(a*8+t*3),.46*Math.cos(i));
-      spark.scale.setScalar((i%4 ? .145 : .29)*Math.sqrt(1-a)*(.72+.28*Math.cos(t*8+i)));
+      spark.scale.setScalar((1-rest)*(i%4 ? .145 : .29)*Math.sqrt(1-a)*(.72+.28*Math.cos(t*8+i)));
       spark.rotation.z=.55*Math.sin(t*4+i);
     });
     parts.updateMatrixWorld();

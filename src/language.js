@@ -1,5 +1,14 @@
 // Malay is the original copy. Keep identifiers, vote values and room links language-neutral.
 const messages={
+  'Ikut kereta luncur':['Ride with Santa','跟圣诞老人一起飞'],
+  'Keluar dari penerbangan':['Exit flight','退出飞行'],
+  'Santa dah mendarat!':['Santa has landed!','圣诞老人着陆了！'],
+  'Penerbangan ke Seri KL':['Flight to Seri KL','飞往斯里公寓'],
+  'Menara Berkembar Petronas':['Petronas Twin Towers','吉隆坡双子塔'],
+  'Menara KL':['KL Tower','吉隆坡塔'],
+  'Merdeka 118':['Merdeka 118','默迪卡118大楼'],
+  'Pangsapuri Seri KL':['Pangsapuri Seri KL','吉隆坡斯里公寓'],
+  'Pratonton':['Preview','预览'],
   'Bahasa':['Language','语言'],
   'Menyambung':['Connecting','连接中'],
   'Sedang menyambung…':['Connecting…','正在连接…'],

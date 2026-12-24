@@ -11,11 +11,12 @@ export function watchingGlobe(planet){
     !document.querySelector('dialog[open]');
 }
 
-export function showLanding({stage,preview,fireworks,scene}){
+export function showLanding({stage,preview,fireworks,scene,ride}){
   const planet=document.getElementById('planet');
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!watchingGlobe(planet) || (!preview && still) || document.getElementById('arrivalCut')) return;
   function arrive(){
+    if(ride) return ride.start();
     if(preview) fireworks.preview();
     if(!still && stage.dataset.view==='3d') scene?.descend();
     stage.scrollIntoView({behavior:'instant',block:'center'});
@@ -31,7 +32,7 @@ export function showLanding({stage,preview,fireworks,scene}){
   const city=document.createElement('strong');
   city.textContent=tr('Kuala Lumpur');
   const when=document.createElement('small');
-  when.textContent=tr('25 Dis, 00:00 MYT');
+  when.textContent=tr(ride?'Penerbangan ke Seri KL':'25 Dis, 00:00 MYT');
   cut.append(mark,city,when);
   document.body.append(cut);
   planet.classList.add('dive');

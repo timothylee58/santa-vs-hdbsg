@@ -297,7 +297,7 @@ dialog::backdrop{background:#0b251fba}
 .stage[data-view="3d"] .roundClock { left:50%; transform:translateX(-50%); top:8px }
 @media(max-width:680px){
   .stage[data-view="3d"] .viewToggle { bottom:6px }
-  .stage[data-view="3d"] .dragHint { bottom:6px; font-size:11px }
+  .stage[data-view="3d"] .dragHint { font-size:11px }
 }
 .fireworks{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .locateControls,.skyShow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -434,3 +434,26 @@ html[lang=zh-Hans] h1{font-family:Fraunces,Georgia,serif}
 @keyframes arrive{0%{opacity:0}30%,64%{opacity:1}100%{opacity:0}}
 #planet.dive :is(#paths,#world){animation:descend .86s ease-in both}
 @keyframes descend{to{transform:scale(3.5);filter:blur(4px)}}
+
+#ride,.rideHud{position:absolute;z-index:3;color:#fff8df}
+#ride{bottom:14px;left:14px;background:#092238e8;border:1px solid #ffe3a573;font-size:14px;box-shadow:0 2px 9px #001e3830}
+.stage[data-view="3d"] .dragHint{top:8px;bottom:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+.stage:has(.roundClock:not([hidden]),.replay:not([hidden]),.liftChip:not([hidden])) .dragHint{display:none}
+.stage:has(.stamp:not([hidden])) #ride{top:8px;bottom:auto}
+.stage[data-view="3d"]:has(.stamp:not([hidden])) .viewToggle{right:8px;transform:none}
+#ride:hover{background:#163f58}
+#ride svg{color:#ffce61}
+.rideHud{inset:0 0 auto;display:none;align-items:flex-start;justify-content:space-between;padding:14px 17px 32px;background:linear-gradient(#031329e3,transparent);pointer-events:none}
+.rideHud strong,.rideHud small{display:block;text-shadow:0 1px 3px #021a32}
+.rideHud strong{font:780 clamp(16px,2vw,23px)/1.18 var(--display)}
+.rideHud small{color:#ffdc83;margin-top:4px;font-size:12px;font-weight:750}
+#leaveRide{pointer-events:auto;padding:0;border-radius:50%;font:500 26px/1 var(--sans);background:#061c32bf;border:1px solid #ffffff70}
+#leaveRide:hover{background:#1e4262}
+.stage[data-ride] .rideHud{display:flex}
+.stage[data-ride] :is(#ride,.viewToggle,.roundClock,.stamp,.replay,.liftChip,.dragHint,.ribbons),.stage[data-view=flat] #ride{display:none}
+@media(max-width:680px){
+  #ride{bottom:8px;left:8px;font-size:12px;padding:6px 9px}
+  .rideHud{padding:9px 11px 22px}
+  .rideHud small{font-size:11px;margin-top:2px}
+}
+@media(prefers-reduced-motion:reduce){#ride{display:none}}

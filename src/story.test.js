@@ -203,3 +203,66 @@ test('the midnight cut fires once, skips late loads, and preview ends at KL',()=
   assert.equal(previewTime(home,PREVIEW_MS),home);
   assert.equal(previewTime(home,PREVIEW_MS+2000),home);
 });
+
+import { CHASE_SECONDS, chaseTime } from './flight.js';
+import { chasePose, landmark, ROOF_Y, SLEIGH_SCALE } from './chase.js';
+import { VIEW_ANGLE } from './city.js';
+import { Vector3 } from 'three';
+
+test('the chase joins in progress and touches down at Christmas midnight MYT',()=>{
+  for(const year of [2026,2027]){
+    const home=trackSanta(Date.UTC(year,11,24,15)).home.at;
+    const at=offset=>chaseTime(home+offset,home);
+    assert.equal(at(-24001),null);
+    assert.equal(at(-24000),0);
+    assert.equal(at(-7500),16.5);
+    assert.equal(at(0),CHASE_SECONDS);
+    assert.equal(at(11999),35.999);
+    assert.equal(at(12000),null);
+    const {point,rest,orientation}=chasePose(at(0));
+    assert.equal(rest,1);
+    assert.ok(Math.abs(point.y-.852*SLEIGH_SCALE-ROOF_Y)<1e-6);
+    assert.ok(Math.abs(orientation.z)<1e-6 && Math.abs(orientation.x)<1e-6);
+    assert.ok(point.equals(chasePose(at(3000)).point));
+    assert.ok(chasePose(at(8000)).point.y>point.y+3);
+  }
+});
+test('camera trails Santa past all three landmarks in order and clears each tower',()=>{
+  const towers=[[-23.55,-36,2.12],[-17.75,-36,2.12],[20,-36,2.93],[29,-44,3.25]];
+  const nearest=towers.map(()=>Infinity);
+  const up=new Vector3(0,1,0),offset=new Vector3(1.2,0,0);
+  const local=v=>v.clone().sub(offset).applyAxisAngle(up,-VIEW_ANGLE);
+  const names=new Set();
+  for(let frame=0;frame<24*30;frame++){
+    const t=frame/30;
+    names.add(landmark(t));
+    const {point,eye,orientation}=chasePose(t);
+    const nose=new Vector3(1,0,0).applyEuler(orientation);
+    if(t<19) assert.ok(point.clone().sub(eye).dot(nose)>6);
+    const camera=local(eye),center=local(point);
+    nose.applyAxisAngle(up,-VIEW_ANGLE);
+    towers.forEach(([x,z,r],i)=>{
+      assert.ok(Math.hypot(camera.x-x,camera.z-z)>r);
+      for(const shift of [-4,-2,0,2,4]){
+        const p=center.clone().addScaledVector(nose,shift*SLEIGH_SCALE);
+        const gap=Math.hypot(p.x-x,p.z-z)-r;
+        assert.ok(gap>2);
+        nearest[i]=Math.min(nearest[i],gap);
+      }
+    });
+  }
+  assert.deepEqual([...names],['Menara Berkembar Petronas','Menara KL','Merdeka 118','Pangsapuri Seri KL']);
+  assert.ok(nearest.every(n=>n<6));
+});
+test('both runners clear the lift before settling within the roof',()=>{
+  for(let frame=600;frame<=720;frame++){
+    const {point,orientation,rest}=chasePose(frame/30);
+    for(const z of [-.46,.46]){
+      for(let x=-3.82;x<=-1;x+=.1){
+        const foot=new Vector3(x,-.852-.052*(1-rest),z).multiplyScalar(SLEIGH_SCALE).applyEuler(orientation).add(point);
+        if(foot.x>=5.94 && foot.x<=8.06 && Math.abs(foot.z)<=1.36) assert.ok(foot.y>12.6);
+        if(frame===720) assert.ok(Math.abs(foot.z)<2.2 && foot.x<6 && foot.x>-2.3);
+      }
+    }
+  }
+});

@@ -60,3 +60,10 @@ export function previewTime(home,elapsed){
 export function crossedMidnight(previous,time,home){
   return previous!=null && previous<home && time>=home && time-home<3000;
 }
+
+// Only the real countdown uses wall time. The replay has its own clock.
+export const CHASE_SECONDS=24;
+export function chaseTime(timestamp,midnight) {
+  const elapsed=CHASE_SECONDS+(timestamp-midnight)/1000;
+  return elapsed>=0 && elapsed<CHASE_SECONDS+12 ? elapsed : null;
+}

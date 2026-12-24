@@ -120,12 +120,40 @@ export function buildCity(scene, glowMat) {
   beacons.push(light(city,mx,24.35,z,0xff4d2b,2.2,1));
   light(city,mx,17.25,z+3,0xffab37,7,.64);
 
-  // A faceted blue skyscraper to the right of the tower.
-  const tx = 29;
-  tier(0x3467a1,tx,7.6,-44,3.9,2.2,15.2,5);
-  tier(0x77bfe8,tx,16.75,-44,2.2,.26,3.1,5);
-  box(0xcceafa,tx,19,-44,.12,3.7,.12);
-  for (let i=-1;i<=1;i++) box(0x86cfe9,tx+i*1.52,9,-41.55,.14,12,.1,0,i*.07);
+  // Merdeka 118. Uneven facets rise into the offset crown and mast.
+  const tx=29, tz=-44;
+  const facets=[], colours=[];
+  const outlines=new THREE.Group();
+  city.add(outlines);
+  const edges=[];
+  const ring=(r,y,offset,twist)=>Array.from({length:8},(_,i)=>{
+    const a=i*Math.PI/4+twist;
+    return new THREE.Vector3(tx+offset+Math.sin(a)*r,y,tz+Math.cos(a)*r*.8);
+  });
+  const levels=[ring(3.25,0,0,0),ring(3.05,8,-.18,.23),ring(2.65,16,.13,-.1),
+    ring(2.3,22,.2,.11),ring(.18,26,1.48,0)];
+  function face(a,b,c,tint){
+    facets.push(...a.toArray(),...b.toArray(),...c.toArray());
+    const rgb=new THREE.Color(tint).toArray();
+    colours.push(...rgb,...rgb,...rgb);
+  }
+  for(let k=0;k<levels.length-1;k++){
+    const base=levels[k],top=levels[k+1];
+    for(let i=0;i<8;i++){
+      const j=(i+1)%8;
+      face(base[i],base[j],top[i],i%2?0x3266b5:0x164981);
+      face(top[i],top[j],base[j],k===3?0x8bdafa:i%2?0x5098bb:0x235bab);
+      edges.push(base[i],top[i],base[j],top[i]);
+    }
+  }
+  const glassGeometry=new THREE.BufferGeometry();
+  glassGeometry.setAttribute('position',new THREE.Float32BufferAttribute(facets,3));
+  glassGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+  outlines.add(new THREE.Mesh(glassGeometry,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  outlines.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edges),new THREE.LineBasicMaterial({color:0x98e5ff})));
+  tier(0xaff7ff,tx+1.48,28.7,tz,.185,.048,5.6);
+  beacons.push(light(city,tx+1.48,31.5,tz,0xff5142,2.4,1));
+  light(city,tx+1.48,25.7,tz+.32,0x64c9ff,6,.65);
   skyline.finish();
 
   return (now) => {

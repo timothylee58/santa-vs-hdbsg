@@ -2,7 +2,7 @@ import { language, onLanguage, say, tr } from './language.js';
 import { areaFor, places, arrivalAt } from './arrival.js';
 import { trackSanta, formatCountdown, HOME_STOP } from './tracker.js';
 import { watchingGlobe } from './landing.js';
-import { flightAt, KL, distanceKm, PREVIEW_MS, previewTime, crossedMidnight } from './flight.js';
+import { CHASE_SECONDS, flightAt, KL, distanceKm, PREVIEW_MS, previewTime, crossedMidnight } from './flight.js';
 
 const $ = id => document.getElementById(id);
 const cityName = name => tr(name === 'North Pole' ? 'Kutub Utara' : name === HOME_STOP ? 'Kuala Lumpur' : name);
@@ -14,7 +14,7 @@ function countdown(ms){
 }
 const integer = new Intl.NumberFormat('en-MY',{maximumFractionDigits:0});
 
-export function mountTracker({ now = () => Date.now(), onFlyover, onArrival }) {
+export function mountTracker({ now = () => Date.now(), onFlyover, onArrival, onApproach, canChase }) {
   const town = $('town'), locate = $('locate'), note = $('locationNote');
   const defaultNote = 'Pilih bandar atau guna lokasi anda. Lokasi kekal pada peranti ini.';
   let localTime,malaysiaTime,failed=false;
@@ -85,16 +85,18 @@ export function mountTracker({ now = () => Date.now(), onFlyover, onArrival }) {
   function tick(changed = false) {
     clearTimeout(timer);
     const live=now(), current=trackSanta(live), homeTime=current.home.at;
+    const approach=crossedMidnight(previous,live,homeTime-CHASE_SECONDS*1000);
     const crossing=crossedMidnight(previous,live,homeTime);
     previous=live;
     const watching=watchingGlobe(planet);
-    if(changed || crossing || (started!==null && (!watching || !globe.following()))) stopPreview();
+    if(changed || crossing || approach || (started!==null && (!watching || !globe.following()))) stopPreview();
     const elapsed=started===null ? 0 : performance.now()-started;
     const complete=started!==null && elapsed>=PREVIEW_MS;
     if(complete){started=null;holdUntil=performance.now()+2300;}
     const holding=performance.now()<holdUntil;
     const showing=started!==null || holding;
-    const time=holding?homeTime:showing?previewTime(homeTime,elapsed):live;
+    const cutTime=homeTime-(canChase()?CHASE_SECONDS*1000:0);
+    const time=showing ? Math.min(cutTime,previewTime(homeTime,holding?PREVIEW_MS:elapsed)) : live;
     const label=preview.querySelector('span');
     const action=tr(showing?'Hentikan pratonton':'Pratonton perjalanan ke KL');
     if(label.textContent!==action) label.textContent=action;
@@ -128,7 +130,10 @@ export function mountTracker({ now = () => Date.now(), onFlyover, onArrival }) {
     $('trackerLabel').textContent=tr(s.phase==='before' ? 'Berlepas dalam' : home ? 'Selamat Hari Krismas!' : 'Kuala Lumpur');
     $('trackerCount').textContent=s.phase==='before' ? countdown(s.msToNext) : tr(home ? 'Santa dah singgah di KL' : '25 Dis, 00:00 MYT');
     globe?.update(flight,destination,changed,tr(personal ? 'Lokasi saya' : area));
-    if((complete || crossing) && watching && globe?.following()) onArrival(complete);
+    if(watching && globe?.following()){
+      if(approach) onApproach();
+      else if(complete || crossing) onArrival(complete);
+    }
     const close=flight.phase==='flying' && flight.toKL<=900 && flight.toKL>=-95;
     const delay=watching && !still.matches ? (started!==null ? 55 : close ? 180 : 1000) : 1000;
     timer=setTimeout(tick,Math.min(delay,1000-live%1000));
