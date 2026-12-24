@@ -32,10 +32,10 @@ soundBtn.addEventListener('click', () => {
   const on = sound.setEnabled(!sound.enabled);
   showSound(on);
   sound.click();
-  try { localStorage.setItem('santa-sound', on ? 'on' : 'off'); } catch {}
+  try { localStorage.setItem('santa-my-sound', on ? 'on' : 'off'); } catch {}
 });
 try {
-  if (localStorage.getItem('santa-sound') === 'on') {
+  if (localStorage.getItem('santa-my-sound') === 'on') {
     showSound(true);
     addEventListener('pointerdown', (e) => { if (e.target.closest('#soundToggle')) return; showSound(sound.setEnabled(true)); }, { once: true });
   }
@@ -49,7 +49,7 @@ function setView(view) {
   stage.dataset.view = view;
   for (const b of toggle.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   scene3d?.setPaused(view !== '3d');
-  try { localStorage.setItem('santa-view', view); } catch {}
+  try { localStorage.setItem('santa-my-view', view); } catch {}
 }
 toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) { sound.click(); setView(v); } });
 import('./scene3d.js').then(({ mountScene }) => {
@@ -58,7 +58,7 @@ import('./scene3d.js').then(({ mountScene }) => {
   if (STAMPS[stage.dataset.route]) showStamp(stage.dataset.route);
   toggle.hidden = false;
   let saved = null;
-  try { saved = localStorage.getItem('santa-view'); } catch {}
+  try { saved = localStorage.getItem('santa-my-view'); } catch {}
   setView(saved === 'flat' ? 'flat' : '3d');
 }).catch((error) => {
   console.warn('3D view unavailable, showing the flat illustration.', error);
@@ -206,10 +206,10 @@ function connect() {
   }
   try {
     db = createClient(url, key);
-    voter = localStorage.getItem('santa-voter');
+    voter = localStorage.getItem('santa-my-voter');
     if (!voter || !/^[0-9a-f-]{36}$/.test(voter)) {
       voter = crypto.randomUUID();
-      localStorage.setItem('santa-voter', voter);
+      localStorage.setItem('santa-my-voter', voter);
     }
   } catch (error) {
     status('SETUP NEEDED', 'down');
@@ -243,7 +243,7 @@ function connect() {
       const total = lift + pole;
       if (round && !round.outcome && total > lastTotal && lastTotal >= 0) { sound.blip(); scene3d?.burst('any'); }
       lastTotal = total;
-      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Start the next round when the room is ready.' : 'Press start, then everyone has 12 seconds to vote.';
+      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Start the next round when the room is ready.' : 'Tekan mula, semua ada 12 saat untuk undi.';
       show(lift, pole, total);
       tickClock();
     } catch (error) {
@@ -295,7 +295,7 @@ function connect() {
 
   let pending;
   const soon = () => { clearTimeout(pending); pending = setTimeout(refresh, 100); };
-  db.channel('santa:' + room)
+  db.channel('santa-my:' + room)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'delivery_votes', filter: 'room=eq.' + room }, soon)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_rounds', filter: 'room=eq.' + room }, soon)
     .subscribe((channelState) => {

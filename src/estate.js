@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 
-// Stylized Singapore around Block 1225: neighbour HDB blocks, a hawker centre, a playground,
-// an MRT viaduct with a train, and a far skyline. Low-poly, one texture, no external assets.
+// Stylized KL: apartment blocks, a warung, an LRT, and a city skyline. Low-poly, one texture, no external assets.
 function facadeTexture(colors) {
   const c = document.createElement('canvas');
   c.width = 128;
@@ -34,7 +33,7 @@ export function buildEstate(scene, toon) {
     return m;
   };
 
-  // Neighbour blocks: pastel HDB slabs with a painted top band, facing the courtyard.
+  // Neighbour blocks: Malaysian apartment slabs with a painted top band, facing the courtyard.
   const palettes = [
     { wall: '#f3d9c9', band: 0x3cc0ad }, { wall: '#d9e6f5', band: 0xd63a31 },
     { wall: '#f6ead6', band: 0x6c8ed9 }, { wall: '#e6f0d8', band: 0xff9f80 }, { wall: '#f5dbe4', band: 0x1f8a4c }
@@ -56,7 +55,7 @@ export function buildEstate(scene, toon) {
     group.add(b);
   });
 
-  // Hawker centre: open pavilion with a pitched roof and a row of tables.
+  // Warung makan: open pavilion with a pitched roof and a row of tables.
   const hawker = new THREE.Group();
   add(new THREE.BoxGeometry(9, 0.2, 6), toon(0xb9c6dd), 0, 0.1, 0, hawker);
   for (const px of [-4, 0, 4]) for (const pz of [-2.6, 2.6]) add(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 6), toon(0xe9dcc4), px, 1.3, pz, hawker);
@@ -64,7 +63,7 @@ export function buildEstate(scene, toon) {
   roof.rotation.y = Math.PI / 4;
   roof.scale.set(1.05, 1, 0.75);
   for (const tx of [-2.5, 0, 2.5]) for (const tz of [-1.2, 1.2]) add(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 10), toon(0xffffff), tx, 0.8, tz, hawker);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.8), new THREE.MeshBasicMaterial({ map: labelTex('FOOD CENTRE') }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.8), new THREE.MeshBasicMaterial({ map: labelTex('WARUNG MAKAN') }));
   sign.position.set(0, 2.75, 3.05);
   hawker.add(sign);
   hawker.position.set(-13, 0, 10);
@@ -84,7 +83,7 @@ export function buildEstate(scene, toon) {
   play.position.set(13, 0, 10);
   group.add(play);
 
-  // MRT viaduct sweeping across the back, with a three-car train.
+  // LRT viaduct sweeping across the back, with a three-car train.
   const VIA_Z = -24;
   const viaY = 5.2;
   add(new THREE.BoxGeometry(160, 0.6, 2.4), toon(0xd9dde6), 0, viaY, VIA_Z);
@@ -103,16 +102,16 @@ export function buildEstate(scene, toon) {
   const far = (w, h, d, color, x, z) => add(new THREE.BoxGeometry(w, h, d), toon(color), x, h / 2, z, sky);
   [[-60, 22, 0x5d6a9e], [-52, 30, 0x6f7cb2], [-44, 18, 0x56619a], [-36, 34, 0x7b87bd], [36, 26, 0x6f7cb2], [44, 38, 0x5d6a9e], [52, 20, 0x7b87bd], [60, 30, 0x56619a]]
     .forEach(([x, h, c]) => far(5, h, 5, c, x * 1.4, -110));
-  for (const x of [-8, 0, 8]) {
-    const t = far(4, 30, 4, 0x8d96c8, x + 30, -112);
-    t.rotation.z = x === 0 ? 0 : x > 0 ? -0.04 : 0.04;
+  // Stylised KL twin towers and KL Tower silhouettes.
+  for (const x of [25, 34]) {
+    far(5.1, 43, 5, 0x9aaad0, x, -112);
+    for (let y = 10; y <= 42; y += 5) add(new THREE.BoxGeometry(5.6, 0.35, 5.4), toon(0xcbdff2), x, y, -112, sky);
+    add(new THREE.ConeGeometry(0.45, 7, 6), toon(0xe2e8f3), x, 46, -112, sky);
   }
-  const deck = add(new THREE.BoxGeometry(26, 1.4, 5), toon(0x9aa3d4), 31, 30.8, -112, sky);
-  deck.scale.set(1, 1, 1);
-  for (const [x, h] of [[18, 7], [22, 9], [26, 6], [-20, 8], [-24, 6]]) {
-    add(new THREE.CylinderGeometry(0.3, 0.6, h, 6), toon(0x6f7cb2), x + 30, h / 2, -100, sky);
-    add(new THREE.ConeGeometry(2.2, 1.6, 10), toon(0x8a5fae), x + 30, h + 0.2, -100, sky).rotation.x = Math.PI;
-  }
+  add(new THREE.BoxGeometry(7, 1.3, 2), toon(0xdde6f4), 29.5, 23, -112, sky);
+  add(new THREE.CylinderGeometry(0.75, 1.45, 34, 8), toon(0xc4cbdf), -13, 17, -112, sky);
+  add(new THREE.CylinderGeometry(3.5, 2.8, 2.7, 12), toon(0xa5b7d8), -13, 35, -112, sky);
+  add(new THREE.CylinderGeometry(0.24, 0.24, 11, 8), toon(0xe7eaf2), -13, 42, -112, sky);
   group.add(sky);
 
   return {

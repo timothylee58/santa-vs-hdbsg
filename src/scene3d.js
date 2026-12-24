@@ -97,12 +97,12 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   sun.shadow.bias = -0.0008;
   scene.add(sun);
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), toon(COLORS.snow));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), toon(0x3b8764));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
   for (const [x, z, s] of [[-9, 6, 2.2], [10.5, 5, 1.6], [-12, -3, 3], [13, -4, 2.6], [0, 9, 1.4]]) {
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), toon(COLORS.snow));
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), toon(0x3b8764));
     mound.scale.y = 0.35;
     mound.position.set(x, 0, z);
     mound.receiveShadow = true;
@@ -121,12 +121,12 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   box(W + 0.4, 0.5, D + 0.4, COLORS.roof, 0, H + 0.25, 0);
   box(2.4, 1.3, 1.6, 0xb9c6dd, -3.5, H + 1.1, -0.4);
 
-  const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: labelTexture([['BLK 1225', 150, 128]], { w: 1024, h: 256 }), transparent: true }));
+  const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: labelTexture([['PANGSAPURI SERI KL', 150, 128]], { w: 1024, h: 256 }), transparent: true }));
   roofSign.position.set(2.5, H + 1.15, FRONT - 0.2);
   scene.add(roofSign);
   box(4.2, 1.15, 0.12, COLORS.roof, 2.5, H + 1.1, FRONT - 0.3);
 
-  const gable = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: labelTexture([['1225', 230, 140]], { w: 512, h: 300, fg: '#d63a31' }), transparent: true }));
+  const gable = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: labelTexture([['SERI KL', 230, 140]], { w: 512, h: 300, fg: '#d63a31' }), transparent: true }));
   gable.position.set(-W / 2 - 0.01, H - 1.6, 0);
   gable.rotation.y = -Math.PI / 2;
   scene.add(gable);
@@ -377,7 +377,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   let shakeY = 0;
 
   const estate = buildEstate(scene, toon);
-  const flakes = 380;
+  const flakes = 0; // No snowfall in tropical Kuala Lumpur.
   const snowGeo = new THREE.BufferGeometry();
   const snowPos = new Float32Array(flakes * 3);
   for (let i = 0; i < flakes; i++) {
@@ -387,7 +387,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   }
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
   const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.85, depthWrite: false }));
-  snow.visible = !reducedMotion;
+  snow.visible = false;
   scene.add(snow);
 
   const controls = new OrbitControls(camera, canvas);

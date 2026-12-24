@@ -34,12 +34,12 @@ export function mountTracker({ now = () => Date.now(), onFlyover }) {
       title = 'Santa is still packing at the North Pole';
       label = 'Takes off in';
       count = formatCountdown(s.msToNext);
-      next = `First stop: ${s.stops[1].name}. Block 1225 gets its parcel at Singapore midnight.`;
+      next = `First stop: ${s.stops[1].name}. Pangsapuri Seri KL gets its parcel at Malaysia midnight.`;
     } else if (s.phase === 'flying') {
       const here = s.stops[s.index].name;
       const overHome = here === HOME_STOP;
-      title = overHome ? 'Santa is over Block 1225 right now!' : s.msToHome > 0 ? `Santa just left ${here}` : `Santa is past Block 1225, leaving ${here}`;
-      label = s.msToHome > 0 ? 'Block 1225 in' : `${s.next.name} in`;
+      title = overHome ? 'Santa is over Pangsapuri Seri KL right now!' : s.msToHome > 0 ? `Santa just left ${here}` : `Santa is past Pangsapuri Seri KL, leaving ${here}`;
+      label = s.msToHome > 0 ? 'Pangsapuri Seri KL in' : `${s.next.name} in`;
       count = formatCountdown(s.msToHome > 0 ? s.msToHome : s.msToNext);
       next = `Next stop: ${s.next.name} at ${time.format(s.next.at)}`;
     } else {
