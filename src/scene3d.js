@@ -34,7 +34,7 @@ function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = 
   g.fillStyle = fg;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  lines.forEach(([text, size, y]) => { g.font = `700 ${size}px ${font}, Nunito, system-ui, sans-serif`; g.fillText(text, w / 2, y); });
+  lines.forEach(([text, size, y]) => { g.font = `700 ${size}px ${font}, Nunito, system-ui, sans-serif`; g.fillText(text, w / 2, y, w * 0.9); });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -121,12 +121,12 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   box(W + 0.4, 0.5, D + 0.4, COLORS.roof, 0, H + 0.25, 0);
   box(2.4, 1.3, 1.6, 0xb9c6dd, -3.5, H + 1.1, -0.4);
 
-  const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: labelTexture([['PANGSAPURI SERI KL', 150, 128]], { w: 1024, h: 256 }), transparent: true }));
+  const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: labelTexture([['PANGSAPURI', 96, 79], ['SERI KL', 108, 180]], { w: 1024, h: 256 }), transparent: true }));
   roofSign.position.set(2.5, H + 1.15, FRONT - 0.2);
   scene.add(roofSign);
   box(4.2, 1.15, 0.12, COLORS.roof, 2.5, H + 1.1, FRONT - 0.3);
 
-  const gable = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: labelTexture([['SERI KL', 230, 140]], { w: 512, h: 300, fg: '#d63a31' }), transparent: true }));
+  const gable = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: labelTexture([['SERI KL', 126, 140]], { w: 512, h: 300, fg: '#d63a31' }), transparent: true }));
   gable.position.set(-W / 2 - 0.01, H - 1.6, 0);
   gable.rotation.y = -Math.PI / 2;
   scene.add(gable);
@@ -177,7 +177,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   const core = box(2, H + 1.2, 2.6, COLORS.core, CORE_X, (H + 1.2) / 2, 0);
   box(1.1, H - 0.2, 0.05, 0x2b3552, CORE_X, (H - 0.2) / 2 + 0.1, 1.31);
   const liftCar = box(0.9, 0.82, 0.22, 0xb9c6dd, CORE_X, 0.45, 1.45);
-  const liftSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['LIFT A', 140, 128]], { w: 512, h: 256, fg: '#1d2a44' }), transparent: true }));
+  const liftSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['LIF A', 140, 128]], { w: 512, h: 256, fg: '#1d2a44' }), transparent: true }));
   liftSign.position.set(CORE_X, H + 0.7, 1.32);
   scene.add(liftSign);
 
@@ -295,7 +295,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   } });
   const barrier = new THREE.Group();
   for (let i = 0; i < 5; i++) box(0.36, 0.22, 0.12, i % 2 ? 0x1d2a44 : COLORS.ribbon, CORE_X - 0.72 + i * 0.36, 0.7, 1.45, barrier);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['UPGRADING', 86, 128]], { w: 512, h: 256, bg: '#ffc83d', fg: '#1d2a44' }) }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['LIF ROSAK', 86, 128]], { w: 512, h: 256, bg: '#ffc83d', fg: '#1d2a44' }) }));
   sign.position.set(CORE_X, 1.35, 1.46);
   barrier.add(sign);
   barrier.visible = false;
@@ -522,7 +522,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
         }
       }
     } else if (route === 'pole') {
-      // Lands in the shorts, the shorts bulge, then both drop to the snow.
+      // Lands in the shorts, the shorts bulge, then both drop to the ground.
       const target = shortsHome.clone().add(new THREE.Vector3(0, -0.25, 0));
       if (t < 1.4) {
         arc(from, target, t / 1.4, 4.5);
@@ -543,7 +543,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
         spin = landed ? 0.4 : drop * 6;
       }
     } else if (route === 'tie') {
-      // Lift upgrading: Santa takes the stairs, parcel overhead, slowly.
+      // Lift broken: Santa takes the stairs, parcel overhead, slowly.
       santa.scale.setScalar(pop(t / 0.4));
       if (t < 1.2) santa.position.lerpVectors(START, new THREE.Vector3(-5.2, 0.05, FRONT + 0.25), ease(t / 1.2));
       else santa.position.copy(stairs(t - 1.2));

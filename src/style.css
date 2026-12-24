@@ -220,6 +220,9 @@ body:has(#stage[data-route=lift]) #lift::after,body:has(#stage[data-route=pole])
 :root{--sky:#173d64;--sky-2:#df8169;--gold:#ffd35a}
 body{background:linear-gradient(180deg,#12355f 0%,#694a84 49%,#f4a46d 100%)}
 .ground{background:#3e916d}
-.hero h1{font-size:clamp(2.8rem,9vw,5.2rem)}
+.hero h1{font-size:clamp(2.2rem,8vw,4.6rem)}
+@media(max-width:440px){.hero h1{font-size:clamp(1.95rem,8.5vw,2.7rem)}.viewToggle button{padding:.3rem .5rem}.roof{padding:.3rem .4rem;letter-spacing:0}.roof strong{font-size:.8rem}}
+#qrLink{overflow-wrap:anywhere}
+[hidden]{display:none!important}
 .stage{background:linear-gradient(180deg,#263b78 0%,#b16e9d 50%,#f6b775 100%)}
 .deck{background:#365d66}

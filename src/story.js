@@ -3,16 +3,16 @@ export const ROUND_SECONDS = 12;
 export const ENDINGS = {
   waiting: ['Santa tersangkut dekat flat', 'Mula pusingan 12 saat. Semua undi, semua tengok apa jadi.'],
   round: ['Santa tunggu arahan korang', 'Undi dirahsiakan sampai masa tamat. Pilih yang paling havoc.'],
-  empty: ['Tak ada siapa undi', 'Santa tinggal parcel dekat pondok guard. Guard suruh datang esok.'],
+  empty: ['Tak ada siapa undi', 'Santa tinggal parcel di lobi pangsapuri. Esok baru cuba lagi.'],
   tie: ['Santa terpaksa naik tangga', 'Lif rosak. Lapan tingkat, satu parcel, Santa dah pancit.'],
   lift: ['Adoi, salah tingkat!', 'Lif berhenti tiap tingkat. Makcik tingkat lapan ambil parcel dulu.'],
-  pole: ['Parcel tersangkut di ampaian!', 'Parcel tersangkut di kain jemuran jiran. Sekali semua kain jatuh!']
+  pole: ['Parcel tersangkut di ampaian!', 'Parcel tersangkut di kain jemuran jiran. Sekali parcel dan seluar pendek jatuh!']
 };
 export const STAMPS = {
   lift: 'DIAMBIL MAKCIK: TINGKAT 8',
   pole: 'TERSANGKUT DI AMPAIAN JIRAN',
   tie: 'LIF ROSAK · GUNA TANGGA',
-  empty: 'DITINGGAL DI PONDOK GUARD'
+  empty: 'DITINGGAL DI LOBI'
 };
 export function readRoom(value) {
   return typeof value === 'string' && /^[a-z0-9-]{1,32}$/.test(value) ? value : DEFAULT_ROOM;

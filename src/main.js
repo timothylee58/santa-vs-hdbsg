@@ -49,6 +49,7 @@ function setView(view) {
   stage.dataset.view = view;
   for (const b of toggle.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   scene3d?.setPaused(view !== '3d');
+  if (view === 'flat' && STAMPS[stage.dataset.route] && $('stamp').hidden) showStamp(stage.dataset.route);
   try { localStorage.setItem('santa-my-view', view); } catch {}
 }
 toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) { sound.click(); setView(v); } });
@@ -82,10 +83,10 @@ $('share').addEventListener('click', async () => {
   const link = voteLink();
   try {
     await navigator.clipboard.writeText(link.href);
-    $('share').textContent = 'Link copied!';
-    setTimeout(() => $('share').textContent = 'Copy vote link', 1800);
+    $('share').textContent = 'Link disalin!';
+    setTimeout(() => $('share').textContent = 'Salin link undi', 1800);
   } catch {
-    window.prompt('Copy this voting link:', link.href);
+    window.prompt('Salin link undi ini:', link.href);
   }
 });
 
@@ -194,7 +195,7 @@ let closing = 0;
 async function closeRound() {
   if (!db || !round || Date.now() - closing < 1000) return;
   closing = Date.now();
-  const { data, error } = await db.rpc('close_round', { p_room: room, p_round: round.round_no });
+  const { data, error } = await db.rpc('santa_my_close_round', { p_room: room, p_round: round.round_no });
   if (!error && data?.outcome) refresh();
 }
 
@@ -218,16 +219,16 @@ function connect() {
     return;
   }
 
-  const count = (r, choice) => db.from('delivery_votes').select('choice', { count: 'exact', head: true }).eq('room', room).eq('round_no', r).eq('choice', choice);
+  const count = (r, choice) => db.from('santa_my_votes').select('choice', { count: 'exact', head: true }).eq('room', room).eq('round_no', r).eq('choice', choice);
   refresh = async function () {
     const version = ++refreshVersion;
     try {
-      const latest = await db.from('delivery_rounds').select('*').eq('room', room).order('round_no', { ascending: false }).limit(1).maybeSingle();
+      const latest = await db.from('santa_my_rounds').select('*').eq('room', room).order('round_no', { ascending: false }).limit(1).maybeSingle();
       if (latest.error) throw latest.error;
       const r = latest.data;
       let lift = r?.lift_votes ?? 0, pole = r?.pole_votes ?? 0, mine = null;
       if (r) {
-        const q = [db.from('delivery_votes').select('choice').eq('room', room).eq('round_no', r.round_no).eq('voter', voter).maybeSingle()];
+        const q = [db.from('santa_my_votes').select('choice').eq('room', room).eq('round_no', r.round_no).eq('voter', voter).maybeSingle()];
         if (!r.outcome) q.push(count(r.round_no, 'lift'), count(r.round_no, 'pole'));
         const [m, l, p] = await Promise.all(q);
         for (const x of [m, l, p]) if (x?.error) throw x.error;
@@ -249,7 +250,7 @@ function connect() {
     } catch (error) {
       if (version !== refreshVersion) return;
       status('RECONNECTING', 'down');
-      $('hint').textContent = 'Could not reach the game. Run setup.sql (or migrations/002_rounds.sql) and refresh.';
+      $('hint').textContent = 'Could not reach the game. Check the Malaysian voting setup and refresh.';
       ready = false;
       controls();
       console.error(error);
@@ -261,7 +262,7 @@ function connect() {
     busy = true;
     controls();
     try {
-      const { error } = await db.rpc('start_round', { p_room: room });
+      const { error } = await db.rpc('santa_my_start_round', { p_room: room });
       if (error) throw error;
       lastTotal = 0;
       await refresh();
@@ -281,7 +282,7 @@ function connect() {
     controls();
     $('hint').textContent = 'Dispatching…';
     try {
-      const { error } = await db.from('delivery_votes').insert({ room, voter, choice: b.dataset.choice, round_no: round.round_no });
+      const { error } = await db.rpc('santa_my_cast_vote', { p_room: room, p_voter: voter, p_choice: b.dataset.choice, p_round: round.round_no });
       if (error && error.code !== '23505') throw error;
       await refresh();
     } catch (error) {
@@ -296,8 +297,8 @@ function connect() {
   let pending;
   const soon = () => { clearTimeout(pending); pending = setTimeout(refresh, 100); };
   db.channel('santa-my:' + room)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'delivery_votes', filter: 'room=eq.' + room }, soon)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_rounds', filter: 'room=eq.' + room }, soon)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'santa_my_votes', filter: 'room=eq.' + room }, soon)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'santa_my_rounds', filter: 'room=eq.' + room }, soon)
     .subscribe((channelState) => {
       live = channelState === 'SUBSCRIBED';
       if (ready) status(live ? '● LIVE' : 'SYNCING', live ? 'live' : 'sync');

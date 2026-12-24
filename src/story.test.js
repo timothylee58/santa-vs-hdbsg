@@ -20,10 +20,11 @@ test('the lift stops at every floor before reaching the wrong one', () => {
   assert.equal(floorY(1), VOID_DECK);
   assert.ok(floorY(0.5) > 0 && floorY(0.5) < VOID_DECK);
 });
-import { trackSanta, formatCountdown } from './tracker.js';
-test('Santa tracker follows local midnight and reaches Block 1225 at 00:00 SGT', () => {
+import { trackSanta, formatCountdown, HOME_STOP, schedule } from './tracker.js';
+test('Santa tracker follows local midnight and reaches Pangsapuri Seri KL at 00:00 MYT', () => {
   const before = trackSanta(Date.UTC(2026, 11, 10, 12));
   assert.equal(before.phase, 'before');
+  assert.equal(before.home.name, HOME_STOP);
   assert.equal(before.home.at, Date.UTC(2026, 11, 24, 16));
   const flying = trackSanta(Date.UTC(2026, 11, 24, 15, 30));
   assert.equal(flying.phase, 'flying');
@@ -40,4 +41,12 @@ test('round phase follows the server deadline and outcome', () => {
   assert.equal(roundPhase({ ends_at, outcome: null }, Date.parse('2026-12-24T16:00:05Z')), 'open');
   assert.equal(roundPhase({ ends_at, outcome: null }, Date.parse('2026-12-24T16:00:13Z')), 'closing');
   assert.equal(roundPhase({ ends_at, outcome: 'tie' }, Date.parse('2026-12-24T16:00:05Z')), 'closed');
+});
+
+test('Malaysia route is ordered and Singapore precedes home', () => {
+  const stops = schedule(2026);
+  assert.ok(stops.every((s,i) => i===0 || s.at > stops[i-1].at));
+  const home = stops.findIndex(s=>s.name===HOME_STOP);
+  assert.equal(stops[home-1].name, 'Singapore');
+  assert.equal(trackSanta(stops[home].at).msToHome, 0);
 });
