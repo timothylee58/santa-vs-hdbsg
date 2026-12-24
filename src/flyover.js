@@ -1,4 +1,4 @@
-// Santa's sleigh crosses the whole page now and then; the Wave button calls it on demand.
+// Only fly across the controls when a player waves to Santa.
 export function mountFlyover({ reducedMotion, onFly }) {
   const el = document.getElementById('flyover');
   let flying = false;
@@ -15,9 +15,5 @@ export function mountFlyover({ reducedMotion, onFly }) {
     el.classList.remove('go');
     flying = false;
   });
-  if (!reducedMotion) {
-    setTimeout(fly, 3500);
-    setInterval(() => { if (!document.hidden) fly(); }, 32000);
-  }
   return { fly };
 }

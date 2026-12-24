@@ -1,18 +1,18 @@
 export const DEFAULT_ROOM = 'block-1225';
 export const ROUND_SECONDS = 12;
 export const ENDINGS = {
-  waiting: ['Santa is parked at the void deck', 'Start a 12-second round. Everyone votes, then everyone sees the same disaster.'],
-  round: ['Santa is waiting for orders', 'Votes are hidden until the round closes. Choose badly.'],
-  empty: ['Nobody voted', 'Santa left the parcel at the void deck. It is now community property.'],
-  tie: ['Santa takes the stairs', 'Lift upgrading in progress. Eight floors, one parcel, zero chimneys.'],
-  lift: ['Wrong floor, Santa.', 'The lift stopped at every floor. An auntie on the 8th took the parcel before Santa got out.'],
-  pole: ['Delivered to the laundry.', 'The parcel landed in someone’s shorts. The shorts did not hold.']
+  waiting: ['Santa tersangkut dekat flat!', 'Tak ada cerobong. Macam mana Santa nak hantar parcel ke tingkat lapan?'],
+  round: ['Santa tunggu arahan korang', 'Pilih lif atau ampaian sebelum masa tamat.'],
+  empty: ['Tak ada siapa undi', 'Santa tinggal parcel di lobi blok HDB. Esok baru cuba lagi.'],
+  tie: ['Santa terpaksa naik tangga', 'Lif rosak. Lapan tingkat, satu parcel, Santa dah pancit.'],
+  lift: ['Adoi, salah rumah!', 'Parcel untuk 8B, tapi makcik 8A yang ambil.'],
+  pole: ['Santa dapat seluar baru!', 'Parcel masuk bakul. Seluar jiran pula tersangkut di kepala Santa!']
 };
 export const STAMPS = {
-  lift: 'DELIVERED TO: AUNTIE, #08-1225',
-  pole: 'DELIVERED TO: ONE PAIR OF SHORTS',
-  tie: 'LIFT UPGRADING IN PROGRESS',
-  empty: 'LEFT AT VOID DECK'
+  lift: 'DIAMBIL MAKCIK: TINGKAT 8',
+  pole: 'HADIAH DALAM BAKUL',
+  tie: 'LIF ROSAK · GUNA TANGGA',
+  empty: 'DITINGGAL DI LOBI'
 };
 export function readRoom(value) {
   return typeof value === 'string' && /^[a-z0-9-]{1,32}$/.test(value) ? value : DEFAULT_ROOM;
