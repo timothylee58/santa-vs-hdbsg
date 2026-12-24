@@ -578,6 +578,27 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, on
     group.scale.setScalar(camera.aspect<1.42 ? 1.53 : 1.36);
     pose(reducedMotion ? 0 : elapsed);
   }
+  // Descend from a wide aerial view and settle into the player's current
+  // orbit, without modifying the controls or fighting a deliberate drag.
+  const arrivalCamera=camera.clone();
+  let descent=-Infinity;
+  controls.addEventListener('start',()=>{descent=-Infinity;});
+  function renderArrival(){
+    const f=(performance.now()-descent)/5000;
+    if(f>=1 || reducedMotion) return camera;
+    const weight=(1-f)*(1-f)*(1+2*f);
+    arrivalCamera.copy(camera);
+    const offset=camera.position.clone().sub(controls.target);
+    const angle=new THREE.Spherical().setFromVector3(offset);
+    angle.theta-=.68*weight;
+    angle.phi+=(.57-angle.phi)*weight;
+    angle.radius*=1+.45*weight;
+    const aim=controls.target.clone();
+    aim.y+=3*weight;
+    arrivalCamera.position.copy(aim).add(offset.setFromSpherical(angle));
+    arrivalCamera.lookAt(aim);
+    return arrivalCamera;
+  }
   let paused = false;
   let raf = 0;
   function frame() {
@@ -670,7 +691,7 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, on
     camera.position.add(delta);
     controls.update();
     flyAboveRoof(showTime());
-    renderer.render(scene, camera);
+    renderer.render(scene, renderArrival());
     if (visible && !paused && !document.hidden) raf = requestAnimationFrame(frame);
   }
   const kick = () => { if (!raf && visible && !paused && !document.hidden) { raf = requestAnimationFrame(frame); } };
@@ -693,6 +714,7 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, on
       if (!touched) idleSince = timer.getElapsed();
       kick();
     },
+    descend(){ descent=performance.now(); kick(); },
     setPaused(p) { paused = p; kick(); },
     replay() {
       from = START.clone();

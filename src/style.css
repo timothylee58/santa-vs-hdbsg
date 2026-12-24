@@ -416,3 +416,21 @@ html[lang=zh-Hans] h1{font-family:Fraunces,Georgia,serif}
   #connection{max-width:74px}
   .views button{font-size:12px;padding-inline:5px}
 }
+
+#previewRoute{align-self:center;font-size:14px;position:relative;color:#ffdc86;padding:7px 14px;margin-top:6px}
+#previewRoute[aria-pressed=true] svg{display:none}
+#previewRoute[aria-pressed=true]:before{content:"";width:10px;height:10px;border-radius:2px;background:currentColor}
+#previewRoute:disabled{opacity:.5}
+#arrivalCut{
+  position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#105666,#07243c 55%,#041728);
+  color:#fff6de;animation:arrive 2.4s both
+}
+#arrivalCut span{font-size:54px;color:#ffd676;line-height:1.4;text-shadow:0 0 34px #ffa12e}
+#arrivalCut strong{font:800 clamp(29px,7vw,86px)/1.25 var(--display);letter-spacing:-.025em}
+#arrivalCut small{font:750 15px var(--sans);color:#ffe0a0;margin-top:14px}
+#arrivalCut>*{animation:titleIn 2.4s both}
+@keyframes titleIn{0%,18%{opacity:0;transform:translateY(12px)}36%,65%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes arrive{0%{opacity:0}30%,64%{opacity:1}100%{opacity:0}}
+#planet.dive :is(#paths,#world){animation:descend .86s ease-in both}
+@keyframes descend{to{transform:scale(3.5);filter:blur(4px)}}

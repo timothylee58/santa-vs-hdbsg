@@ -47,7 +47,8 @@ test('Malaysia route is ordered and Singapore precedes home', () => {
   const stops = schedule(2026);
   assert.ok(stops.every((s,i) => i===0 || s.at > stops[i-1].at));
   const home = stops.findIndex(s=>s.name===HOME_STOP);
-  assert.equal(stops[home-1].name, 'Singapore');
+  assert.deepEqual(stops.slice(home-8,home).map(s=>s.name),
+    ['Kota Kinabalu','Miri','Kuching','Singapore','Johor Bahru','Melaka','Seremban','Putrajaya']);
   assert.equal(trackSanta(stops[home].at).msToHome, 0);
 });
 
@@ -92,7 +93,7 @@ test('personal ETA follows the nearest stop, with device midnight as fallback', 
   assert.equal(arrivalAt(2026,penang),midnight+5*60000);
   for(const [name,latitude,longitude] of places) {
     const stop=areaFor({latitude,longitude});
-    assert.ok(stop.east || stop.distance<=600,name);
+    assert.ok(stop.distance<=600,name);
     assert.ok(Math.abs(arrivalAt(2026,stop)-midnight)<=12*60000,name);
     assert.equal('latitude' in stop || 'longitude' in stop,false);
   }
@@ -110,7 +111,7 @@ test('vehicles stay on the left, move continuously and maintain headway',()=>{
   }
 });
 
-import { along, flightAt, distanceKm, KL, routePoints, klIndex } from './flight.js';
+import { along, approachCamera, crossedMidnight, previewTime, PREVIEW_MS, flightAt, distanceKm, KL, routePoints, klIndex } from './flight.js';
 test('the globe visits each scheduled city and stays at the pole outside the flight',()=>{
   const stops=schedule(2026);
   assert.equal(stops.length,routePoints.length);
@@ -120,12 +121,13 @@ test('the globe visits each scheduled city and stays at the pole outside the fli
   assert.equal(flightAt(trackSanta(stops[0].at-1000)).point[1],90);
   assert.equal(flightAt(trackSanta(stops.at(-1).at+1000)).point[1],90);
 });
-test('Singapore to KL closes half the distance by 23:57:30 MYT and reaches zero at midnight',()=>{
+test('Singapore to KL goes via Melaka and Seremban before reaching zero at midnight',()=>{
   const atKL=Date.UTC(2026,11,24,16);
-  const start=distanceKm(routePoints[klIndex-1],KL);
+  const start=distanceKm(flightAt(trackSanta(atKL-300000)).point,KL);
   assert.ok(start>300 && start<330);
   const mid=flightAt(trackSanta(atKL-150000));
-  assert.ok(Math.abs(distanceKm(mid.point,KL)-start/2)<1e-5);
+  const melaka=[102.25,2.19], seremban=[101.94,2.73];
+  assert.ok(distanceKm(mid.point,along(melaka,seremban,.5))<1e-5);
   assert.ok(distanceKm(flightAt(trackSanta(atKL)).point,KL)<1e-5);
   const penang=distanceKm(KL,[100.33,5.41]);
   assert.ok(penang>290 && penang<300);
@@ -165,4 +167,39 @@ test('every vote outcome and stamp is translated and retains its original Malay 
   }
   assert.equal(translate('zh-Hans','Tiba di {0} pada {1}','吉隆坡','00:00'),'预计于00:00抵达吉隆坡');
   for(const [name] of places) assert.match(translate('zh-Hans',name),/\p{Script=Han}/u);
+});
+
+test('city ETAs match the simulated flight over Borneo and the peninsula',()=>{
+  const home=Date.UTC(2026,11,24,16);
+  for(const [city,minutes] of Object.entries({'Kota Kinabalu':10,Miri:9,Kuching:7,'Johor Bahru':4,Melaka:3,Seremban:2,Putrajaya:1})){
+    const [,latitude,longitude]=places.find(([name])=>name===city);
+    const at=home-minutes*60000;
+    assert.equal(arrivalAt(2026,areaFor({latitude,longitude})),at);
+    assert.ok(distanceKm(flightAt(trackSanta(at)).point,[longitude,latitude])<.001,city);
+  }
+});
+test('the approach zooms steadily, keeps the sleigh in frame and eases back to orbit',()=>{
+  const midnight=Date.UTC(2026,11,24,16);
+  const at=seconds=>flightAt(trackSanta(midnight+seconds*1000));
+  assert.equal(approachCamera(at(-901)),null);
+  let zoom=1;
+  for(let t=-900;t<=0;t++){
+    const flight=at(t),camera=approachCamera(flight);
+    assert.ok(camera.zoom>=zoom);
+    assert.ok(Math.sin(distanceKm(camera.center,flight.point)/6371)*camera.zoom<.6);
+    zoom=camera.zoom;
+  }
+  assert.ok(zoom>80);
+  assert.ok(approachCamera(at(45)).zoom<zoom);
+  assert.equal(approachCamera(at(96)),null);
+});
+test('the midnight cut fires once, skips late loads, and preview ends at KL',()=>{
+  const home=Date.UTC(2027,11,24,16);
+  assert.ok(crossedMidnight(home-1,home,home));
+  assert.equal(crossedMidnight(home,home+1,home),false);
+  assert.equal(crossedMidnight(null,home,home),false);
+  assert.equal(crossedMidnight(home-1,home+5000,home),false);
+  assert.equal(previewTime(home,0),home-900000);
+  assert.equal(previewTime(home,PREVIEW_MS),home);
+  assert.equal(previewTime(home,PREVIEW_MS+2000),home);
 });

@@ -57,6 +57,8 @@ const messages={
   'Masa mengundi dah tamat.':['Voting has ended.','投票已结束。'],
   'Undian belum disediakan.':['Voting is not configured.','投票尚未设置。'],
   'Gunakan HTTPS dan benarkan storan pelayar.':['Use HTTPS and allow browser storage.','请使用 HTTPS 并允许浏览器存储数据。'],
+  'Pratonton perjalanan ke KL':['Preview the flight to KL','预览飞往吉隆坡的航程'],
+  'Pratonton · {0} MYT':['Preview · {0} MYT','预览 · {0} MYT'],
   'Jejak Santa':['Santa tracker','追踪圣诞老人'],
   'Lambai Santa':['Wave to Santa','向他挥手'],
   'Glob 3D. Seret atau guna kekunci anak panah untuk putar. Tekan tambah atau tolak untuk zum.':['3D globe. Drag or use arrow keys to rotate. Use plus or minus to zoom.','三维地球。拖动或使用方向键旋转，使用加减键缩放。'],

@@ -67,3 +67,47 @@ export function earthRenderer(canvas) {
     renderer.render(scene,camera);
   };
 }
+
+// The close-up uses the same orthographic camera as the sphere. Reproject
+// coastlines instead of magnifying the low resolution world texture.
+export function regionalMap(redraw) {
+  let atlas,loading=false;
+  const projection=geoOrthographic().precision(.45);
+  return (g,w,h,r,lon,lat,zoom)=>{
+    if(zoom<3 || lon<95 || lon>126 || lat< -6 || lat>18) return;
+    if(!loading){
+      loading=true;
+      import('virtual:coast').then(m=>{atlas=m.default;redraw();})
+        .catch(()=>{ /* The globe texture remains available offline. */ });
+    }
+    if(!atlas || zoom<5 || lon<99 || lon>121 || lat<0 || lat>12) return;
+    const opacity=Math.min(1,(zoom-5)/2);
+    const path=geoPath(projection.translate([w/2,h/2]).scale(r)
+      .rotate([-lon,-lat]).clipExtent([[0,0],[w,h]]),g);
+    g.save();
+    g.globalAlpha=opacity;
+    g.fillStyle='#0b365b';
+    g.fillRect(0,0,w,h);
+    for(const feature of atlas){
+      const my=feature.properties.name==='Malaysia';
+      g.beginPath();path(feature);
+      g.fillStyle=my?'#17685e':'#154951';
+      g.fill();
+      g.strokeStyle=my?'#ffce6f':'#36848e';
+      g.lineWidth=my?1.8:.85;
+      g.stroke();
+    }
+    g.beginPath();
+    const step=zoom>40?.25:zoom>15?1:2;
+    for(let a=0;a<2;a++){
+      const center=a?lat:lon;
+      const range=Math.max(w,h)*36/r+step;
+      for(let i=Math.floor((center-range)/step);i<=(center+range)/step;i++){
+        const line=[-1,0,1].map(f=>a?[lon+range*f,i*step]:[i*step,lat+range*f]);
+        path({type:'LineString',coordinates:line});
+      }
+    }
+    g.strokeStyle='#9ee9e91a';g.lineWidth=.85;g.stroke();
+    g.restore();
+  };
+}

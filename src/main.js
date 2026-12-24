@@ -1,6 +1,7 @@
 import { mountLanguage, onLanguage, say, tr } from './language.js';
 import { createClient } from '@supabase/supabase-js';
 import { ENDINGS, STAMPS, ROUND_SECONDS, readRoom, roundPhase } from './story.js';
+import { showLanding } from './landing.js';
 import { mountTracker } from './trackerUI.js';
 import { mountCctv } from './cctv.js';
 import { mountFireworks } from './fireworks.js';
@@ -25,7 +26,6 @@ paintEstate($('estateArt'));
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flyover = mountFlyover({ reducedMotion, onFly: () => sound.bells() });
-mountTracker({ onFlyover: () => { sound.click(); flyover.fly(); } });
 mountCctv(document.getElementById('cctv'));
 
 // Sound stays off until asked for. A saved "on" waits for the first tap, since browsers block audio before a gesture.
@@ -51,7 +51,12 @@ try {
 // 3D is the default view; the flat illustration holds the layout while Three.js loads and stays as the fallback.
 let scene3d = null;
 const stage = $('stage');
-const showTime=mountFireworks(stage, $('previewFireworks'));
+const fireworks=mountFireworks(stage, $('previewFireworks'));
+const showTime=fireworks.elapsed;
+mountTracker({
+  onFlyover: () => { sound.click(); flyover.fly(); },
+  onArrival: preview=>showLanding({stage,preview,fireworks,scene:scene3d})
+});
 const toggle = stage.querySelector('.viewToggle');
 function setView(view) {
   stage.dataset.view = view;

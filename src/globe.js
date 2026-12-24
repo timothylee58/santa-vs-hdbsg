@@ -1,8 +1,9 @@
 import { tr } from './language.js';
 import { sleighMarker } from './sleigh.js';
 import { STOPS } from './tracker.js';
-import { earthRenderer } from './earth.js';
-import { unit, along, distanceKm, KL, routePoints, klIndex } from './flight.js';
+import { places } from './arrival.js';
+import { earthRenderer, regionalMap } from './earth.js';
+import { approachCamera, unit, along, distanceKm, KL, routePoints, klIndex } from './flight.js';
 
 const rad=Math.PI/180;
 const clamp=(v,low,high)=>Math.min(high,Math.max(low,v));
@@ -17,12 +18,13 @@ export function mountGlobe(root) {
   const $=id=>document.getElementById(id);
   const render=earthRenderer($('world'));
   const overlay=$('paths'), g=overlay.getContext('2d');
+  const region=regionalMap(request);
   const pilot=$('pilot');
   const modes=[...root.parentElement.querySelectorAll('[data-focus]')];
   const prefersStill=matchMedia('(prefers-reduced-motion: reduce)');
   sleighMarker(pilot,prefersStill);
   let width,height,ratio,radius;
-  let flight,target,place,active='santa',visible=false,frame=0;
+  let manual=false,flight,target,place,active='santa',visible=false,frame=0;
   let lon=126,lat=18,zoom=1,dirty=true,moving=null;
   const cssRadius=()=>Math.min(width*.445,height*.447)*zoom;
 
@@ -51,9 +53,10 @@ export function mountGlobe(root) {
       return [cx+radius*(x*c-z*s),cy-radius*(u*y-v*far),v*y+u*far];
     }
     g.clearRect(0,0,width,height);
+    region(g,width,height,radius,lon,lat,zoom);
     g.save();
     g.beginPath();
-    g.arc(cx,cy,radius,0,2*Math.PI);
+    if(zoom<3) g.arc(cx,cy,radius,0,2*Math.PI);
     const shadow=g.createRadialGradient(cx-radius*.32,cy-radius*.41,radius*.1,cx,cy,radius);
     shadow.addColorStop(0,'rgba(169,254,248,.21)');
     shadow.addColorStop(.55,'rgba(1,41,66,.02)');
@@ -82,6 +85,29 @@ export function mountGlobe(root) {
       g.setLineDash(dash);
       g.stroke();
       g.setLineDash([]);
+    }
+    // Night lights are decorative, centred on the same city coordinates as the ETA.
+    const regional=zoom>=5 && lon>98 && lon<123 && lat>=0 && lat<14;
+    const towns=[];
+    if(regional){
+      g.save();
+      g.globalCompositeOperation='lighter';
+      for(const [name,y0,x0] of places){
+        const [x,y,z]=project(unit([x0,y0]));
+        if(z<0 || x<-100 || y<-100 || x>width+100 || y>height+100) continue;
+        towns.push({name,x,y});
+        const size=Math.min(zoom*1.3,86)*(name==='Kuala Lumpur'?1:.58);
+        const light=g.createRadialGradient(x,y,0,x,y,size);
+        light.addColorStop(0,'#fca74344');light.addColorStop(1,'#fca74300');
+        g.fillStyle=light;g.fillRect(x-size,y-size,size*2,size*2);
+        g.fillStyle='#ffcd7480';
+        for(let i=1;i<Math.min(zoom*2,100);i++){
+          const a=i*2.4+x0, d=size*(i%23)/24;
+          const q=i%4===0?1.8:1;
+          g.fillRect(x+d*Math.cos(a),y+d*Math.sin(a)*.65,q,q);
+        }
+      }
+      g.restore();
     }
     g.lineCap='round';
     const marker=unit(flight.point);
@@ -156,6 +182,44 @@ export function mountGlobe(root) {
       g.beginPath();g.roundRect(left,top,w,26,7);g.fill();
       g.fillStyle='#fff9e9';g.fillText(title,left+10,top+17);
     }
+    if(regional) {
+      // Pack labels around the flight path, reserving the sleigh and zoom controls.
+      const boxes=[[sx-pilot.offsetWidth*.63,sy-pilot.offsetHeight,sx+pilot.offsetWidth*.63,sy+7],
+        width<491 ? [width-56,height-104,width,height] : [width-65,cy-52,width,cy+52]];
+      function label(x,y,text,color,major){
+        if(x<3||x>width-3||y<4||y>height-4) return;
+        dot(x,y,major?5:2.75,color,major?'#fff7e4':'#092841');
+        g.font=(major?'800 12px':'700 11px')+' "Plus Jakarta Sans",sans-serif';
+        const w=g.measureText(text).width+14,h=major?22:19;
+        const options=[[x+10,y-h/2],[x-w-10,y-h/2],[x-w/2,y+12],[x-w/2,y-h-12],[x-w/2,y+33]];
+        if(major) options.push([clamp(x-w/2,5,width-w-5),sy-pilot.offsetHeight-h-14],
+          [clamp(x-w/2,5,width-w-5),sy+17]);
+        for(const [l,t] of options){
+          if(l<4||l+w>width-4||t<3||t+h>height-4||boxes.some(([a,b,c,d])=>l<c+2&&l+w>a-2&&t<d+2&&t+h>b-2)) continue;
+          boxes.push([l,t,l+w,t+h]);
+          g.beginPath();g.moveTo(x,y);g.lineTo(l+w/2,t+h/2);
+          g.strokeStyle=color;g.lineWidth=1;g.stroke();
+          g.fillStyle=major?'#071d33':'#0b2c3de6';
+          g.beginPath();g.roundRect(l,t,w,h,6);g.fill();
+          g.fillStyle=major?'#fff2bd':'#c9f4ed';g.fillText(text,l+7,t+h/2+4);
+          break;
+        }
+      }
+      const order=[flight.index+1,klIndex,flight.index,...routePoints.map((_,i)=>i)];
+      if(target!==KL && tz>0 && (active==='you'||Math.hypot(tx-kx,ty-ky)>16)) label(tx,ty,place,'#52ffd7',true);
+      for(const i of new Set(order)){
+        if(!routePoints[i]) continue;
+        const [x,y,z]=project(unit(routePoints[i]));
+        if(z<0 || (target!==KL && active==='you' && Math.hypot(x-tx,y-ty)<7)) continue;
+        label(x,y,tr(i===klIndex?'Kuala Lumpur':STOPS[i][0]),i===klIndex?'#ff5239':'#ffd578',true);
+      }
+      for(const {name,x,y} of towns){
+        if(name==='Kuala Lumpur'||STOPS.some(([city])=>city===name)||(target!==KL&&Math.hypot(x-tx,y-ty)<7)) continue;
+        label(x,y,tr(name),'#94edd5',false);
+      }
+      if(moving) request();
+      return;
+    }
     const next=flight.index+1;
     if(next<routePoints.length && next!==klIndex && next!==routePoints.length-1) {
       const [nx,ny,nz]=project(unit(routePoints[next]));
@@ -194,6 +258,8 @@ export function mountGlobe(root) {
       // Keep the Pacific route visible as Santa leaves the North Pole.
       if(flight.index===0) center=along([146,40],center,flight.fraction);
       scale=1;
+      const shot=approachCamera(flight);
+      if(shot) {center=shot.center;scale=shot.zoom;}
     }
     if(name==='you'){
       // Fit both ends of the distance line, zooming in as Santa approaches.
@@ -204,6 +270,7 @@ export function mountGlobe(root) {
       } else scale=1;
     }
     const [x,y]=center;
+    root.dataset.zoom=scale.toFixed(1);
     if(instant && x===lon && y===lat && scale===zoom && !moving) return request();
     if(instant || prefersStill.matches){
       moving=null;
@@ -214,20 +281,27 @@ export function mountGlobe(root) {
     request();
   }
   function adjust(dx,dy,factor=1){
-    moving=null;mode(null);
+    manual=true;moving=null;mode(null);
     lon=wrap(lon+dx);
     lat=clamp(lat+dy,-90,90);
-    zoom=clamp(zoom*factor,.82,7);
+    zoom=clamp(zoom*factor,.82,125);
     dirty=true;request();
   }
-  modes.forEach(b=>b.addEventListener('click',()=>focus(b.dataset.focus)));
+  modes.forEach(b=>b.addEventListener('click',()=>{
+    manual=b.dataset.focus!=='santa';
+    focus(b.dataset.focus);
+  }));
   $('zoomIn').onclick=()=>adjust(0,0,1.42);
   $('zoomOut').onclick=()=>adjust(0,0,1/1.42);
   root.addEventListener('keydown',e=>{
     if(e.target!==root) return;
     const actions={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,10],ArrowDown:[0,-10],'+':[0,0,1.4],'=':[0,0,1.4],'-':[0,0,1/1.4]};
-    if(e.key==='Home'){focus('santa');e.preventDefault();}
-    if(Object.hasOwn(actions,e.key)){e.preventDefault();adjust(...actions[e.key]);}
+    if(e.key==='Home'){manual=false;focus('santa');e.preventDefault();}
+    if(Object.hasOwn(actions,e.key)){
+      e.preventDefault();
+      const [x,y,factor]=actions[e.key];
+      adjust(x/zoom,y/zoom,factor);
+    }
   });
   let drag;
   root.addEventListener('pointerdown',e=>{
@@ -248,13 +322,17 @@ export function mountGlobe(root) {
   resize();
   $('globeLoading').hidden=true;
   return {
+    following:()=>active==='santa',
+    follow:()=>{manual=false;focus('santa',true);},
     update(next,destination,changed,title) {
       const first=!flight;
       flight=next;
       target=destination;
       place=title;
       modes[2].hidden=target===KL;
-      if(first || changed) focus(target===KL?'santa':'you',first);
+      if(changed) manual=false;
+      if(!manual && approachCamera(flight) && active!=='santa' && !changed) focus('santa',first);
+      else if(first || changed) focus(target===KL || approachCamera(flight)?'santa':'you',first);
       else if((active==='santa'||active==='you') && !moving) focus(active,true);
       else request();
     }

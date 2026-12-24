@@ -31,5 +31,32 @@ export function flightAt(state) {
   const index=Math.max(0,state.index);
   const fraction=state.phase==='flying' ? state.progress*(routePoints.length-1)-index : 0;
   const point=state.phase==='flying' ? along(routePoints[index],routePoints[index+1],fraction) : routePoints[index];
-  return {index, fraction, point, phase:state.phase};
+  const toKL=state.phase==='flying' ? (state.home.at-state.next.at+state.msToNext)/1000 : null;
+  return {index, fraction, point, phase:state.phase, toKL};
+}
+
+// Seconds to the KL stop and magnification. Let the regional map open up
+// over Borneo and close in on the Klang Valley, then pull back for Bangkok.
+const shots=[[900,1],[720,4.3],[600,8],[420,10],[300,19],[240,24],[180,32],
+  [120,44],[60,65],[10,88],[0,113],[-9,113],[-95,1]];
+export function approachCamera({point,toKL,phase}) {
+  if(phase!=='flying' || toKL>shots[0][0] || toKL<=shots.at(-1)[0]) return null;
+  const i=shots.findIndex(([time],j)=>j>0 && time<=toKL);
+  const [start,from]=shots[i-1], [end,to]=shots[i];
+  const f=(start-toKL)/(start-end);
+  const zoom=from+(to-from)*f*f*(3-2*f);
+  // Keep Santa and KL together until landfall, then follow the local route.
+  const separation=Math.sin(distanceKm(point,KL)/6371);
+  const lead=toKL<=60 ? 0 : Math.min(.47,(toKL-60)/1100,.54/(zoom*separation));
+  return {center:along(point,KL,lead),zoom};
+}
+
+// The preview only changes the tracker clock. Never advance voting or the
+// annual Christmas event, and never replay the live transition on refocus.
+export const PREVIEW_MS=24000;
+export function previewTime(home,elapsed){
+  return home-900000*(1-Math.min(1,Math.max(0,elapsed/PREVIEW_MS)));
+}
+export function crossedMidnight(previous,time,home){
+  return previous!=null && previous<home && time>=home && time-home<3000;
 }

@@ -124,5 +124,8 @@ export function mountFireworks(stage, button) {
   reduced.addEventListener('change',tick);
   onLanguage(tick);
   tick();
-  return ()=>showTime;
+  return {
+    elapsed:()=>showTime,
+    preview(){ previewUntil=Date.now()+PASS_SECONDS*1000; tick(); }
+  };
 }
