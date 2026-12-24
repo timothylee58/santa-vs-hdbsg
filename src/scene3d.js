@@ -1,6 +1,8 @@
 import { dialogue, duration, liftBeat, poleBeat, levelHeight } from './finale.js';
 import { buildDelivery } from './delivery.js';
-import { tr } from './language.js';
+import { tr, language } from './language.js';
+import { sound } from './audio.js';
+import { mouthAt } from './dub.js';
 import * as THREE from 'three';
 import { decorate } from './christmas.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -642,13 +644,14 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
     if(!finale)return;
     const {preview}=finale;
     finale=null;
+    sound.stopFilm();
     stage.removeAttribute('data-finale');
     controls.enabled=true;
     if(!cancel && !preview){
       endingFired=true;
       onEnding?.(route);
     }
-    if(document.activeElement===stage.querySelector('#skipEnding'))stage.focus({preventScroll:true});
+    if(stage.querySelector('.filmActions').contains(document.activeElement))stage.focus({preventScroll:true});
   }
   function playFilm(choice,preview=false){
     if(!['lift','pole'].includes(choice)||motion.matches||paused)return false;
@@ -681,7 +684,8 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
     const floor=Math.round(lift?liftBeat(elapsed).floor:8+poleBeat(elapsed).y/levelHeight);
     const place=(preview?tr('Pratonton')+' · ':'')+tr(lift?'LIF A':'Ampaian')+' · '+(floor===11?tr('Bumbung'):tr('Tingkat {0}',floor));
     if(location.textContent!==place)location.textContent=place;
-    delivery(renderer,camera.aspect,choice,elapsed);
+    if(visible && !document.hidden) sound.film(choice,language,elapsed);
+    delivery(renderer,camera.aspect,choice,elapsed,mouthAt(choice,elapsed,language));
     return true;
   }
   stage.querySelector('#skipEnding').addEventListener('click',()=>finishFilm());
@@ -795,8 +799,12 @@ export function mountScene(stage, { reducedMotion = false, showTime=()=>null, ri
   const kick = () => { if (!raf && visible && !paused && !document.hidden) { raf = requestAnimationFrame(frame); } };
 
   new ResizeObserver(() => { fit(); kick(); }).observe(stage);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(stage);
-  document.addEventListener('visibilitychange', kick);
+  function updateVisibility(){
+    if(!visible || document.hidden) sound.stopFilm();
+    kick();
+  }
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; updateVisibility(); }).observe(stage);
+  document.addEventListener('visibilitychange', updateVisibility);
   camera.position.set(baseTarget.x + Math.sin(VIEW_ANGLE)*24, 8.8, Math.cos(VIEW_ANGLE)*24);
   fit();
   kick();

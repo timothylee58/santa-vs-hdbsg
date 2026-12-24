@@ -12,3 +12,13 @@ A Malaysian Christmas apartment voting game derived from Santa vs. the HDB. Sant
 Use a unique room link (`?room=demo-2026`), open on two browsers and join via QR. Start a round, vote, wait for the result, and replay. Direct public table writes are denied; the vote and close RPCs lock the same round. One ballot per generated browser UUID per round, not verified identity. This is a public party game, not a secure election. The visible vote split is withheld by the UI only; the public read API exposes raw ballot choices and random UUIDs for Realtime/counts. Do not use for confidential voting. No additional paid project is required when using the approved shared free-tier project; its resource quotas are shared.
 
 No deployment to Singapore main is required.
+
+## 3D finale audio
+
+Turn on the speaker in the header or scene. Malay, English and Mandarin each have a 17-second AI-voiced dialogue track for each ending. The effects mix is separate, so changing languages leaves the lift and laundry sounds running. The player loads the selected language and both effects tracks on opt-in. Captions and mouth animation work with audio off.
+
+Keep each replacement voice track aligned with the cues in `src/finale.js`. Run `node scripts/mouth.mjs` with FFmpeg installed and commit the regenerated `src/mouth.json` with the MP3s. The animation samples speech intensity every 25 ms. Building the site uses the committed data and needs no audio service or FFmpeg.
+
+## Regional releases
+
+Deploy the same Malaysian release to both `santa-vs-pangsapuri` and `santa-vs-pangsapuri-my` on Render. Use the same Malaysian public environment variables for both. Singapore's `santa-vs-hdb` and `santa-vs-hdb-sg` follow `main` and use Singapore's separate voting configuration. Keep each group on its own branch. Sound settings and voter IDs are stored per browser origin, so share one link per party.

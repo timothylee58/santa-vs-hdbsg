@@ -1,4 +1,4 @@
-import { mountLanguage, onLanguage, say, tr } from './language.js';
+import { language, mountLanguage, onLanguage, say, tr } from './language.js';
 import { createClient } from '@supabase/supabase-js';
 import { ENDINGS, STAMPS, ROUND_SECONDS, readRoom, roundPhase } from './story.js';
 import { mountRide } from './ride.js';
@@ -31,12 +31,18 @@ mountCctv(document.getElementById('cctv'));
 
 // Sound stays off until asked for. A saved "on" waits for the first tap, since browsers block audio before a gesture.
 const soundBtn = $('soundToggle');
+const soundButtons = [soundBtn, $('filmSound')];
+$('filmSound').append(soundBtn.querySelector('svg').cloneNode(true));
 function showSound(on) {
-  soundBtn.setAttribute('aria-pressed', String(on));
-  soundBtn.title = tr(on ? "Matikan bunyi" : "Hidupkan bunyi");
+  for (const button of soundButtons) {
+    button.setAttribute('aria-pressed', String(on));
+    button.title = tr(on ? "Matikan bunyi" : "Hidupkan bunyi");
+  }
+  if (on && !reducedMotion) sound.warmFilm(language);
 }
+showSound(false);
 onLanguage(()=>showSound(soundBtn.getAttribute('aria-pressed')==='true'));
-soundBtn.addEventListener('click', () => {
+for (const button of soundButtons) button.addEventListener('click', () => {
   const on = sound.setEnabled(soundBtn.getAttribute('aria-pressed') !== 'true');
   showSound(on);
   sound.click();
@@ -45,7 +51,7 @@ soundBtn.addEventListener('click', () => {
 try {
   if (localStorage.getItem('santa-my-sound') === 'on') {
     showSound(true);
-    addEventListener('pointerdown', (e) => { if (e.target.closest('#soundToggle')) return; showSound(sound.setEnabled(true)); }, { once: true });
+    addEventListener('pointerdown', (e) => { if (e.target.closest('#soundToggle,#filmSound') || soundBtn.getAttribute('aria-pressed') !== 'true') return; showSound(sound.setEnabled(true)); }, { once: true });
   }
 } catch {}
 

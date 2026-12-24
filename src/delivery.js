@@ -92,7 +92,8 @@ export function buildDelivery(labelTexture,glow){
     return {root,act(t,talk,wave,stride=0,hold=0){
       head.rotation.z=.065*Math.sin(3*t)+talk*.12*Math.sin(t*9);
       head.rotation.x=talk*.1*Math.sin(11*t);
-      mouth.scale.y=.045+talk*.102*Math.abs(Math.sin(t*13));
+      mouth.scale.y=.023+.15*talk;
+      mouth.scale.x=.155-.036*talk;
       body.position.y=.045*Math.abs(Math.sin(stride))+.038*wave*Math.abs(Math.sin(t*7));
       arms.forEach((arm,i)=>{
         const side=i?1:-1;
@@ -225,7 +226,7 @@ export function buildDelivery(labelTexture,glow){
     camera.lookAt(camTarget);
   };
 
-  function rideLift(t){
+  function rideLift(t,lips){
     const {enter,y,doors,floor,exit,grab,leave}=liftBeat(t);
     cabin.position.y=y;
     for(const {level,doors:panels} of landingDoors){
@@ -243,18 +244,18 @@ export function buildDelivery(labelTexture,glow){
     santa.group.position.set(x,y,z);
     santa.group.rotation.y=.85+.54*enter-3.21*turn-.48*wave+.97*exit-.56*step(t,14.1,15.23);
     const protest=step(t,13.84,14.24);
-    santa.walk({stride:walk,lean:-.12*grab+.09*protest,climb:0,
+    santa.walk({speech:lips.Santa,stride:walk,lean:-.12*grab+.09*protest,climb:0,
       hands:side=>protest?[.43,.06+protest*(.68+.116*Math.sin(t*12)),side*.73]:
         [.704,.025+.06*Math.sin(t*3),side*.38]});
     feet.position.set(x,y+.026,z);
     uncle.root.position.set(-2.51+.34*wave,H,1.47);
     uncle.root.rotation.y=.67;
-    uncle.act(t,wave,wave);
+    uncle.act(t,lips.Uncle,wave);
     const approach=step(t,11.23,12.7);
     const ax=2.38-1.11*approach+2.25*leave;
     auntie.root.position.set(ax,0,1.41-.38*leave);
     auntie.root.rotation.y=-.97+2.34*step(t,13.15,14.47);
-    auntie.act(t,approach*(1-leave),step(t,10.3,11.22)*(1-approach),Math.PI*(approach*3+leave*6),grab);
+    auntie.act(t,lips.Auntie,step(t,10.3,11.22)*(1-approach),Math.PI*(approach*3+leave*6),grab);
     const angle=santa.group.rotation.y;
     gift.position.set(mix(x+.733*Math.cos(angle),ax+.65*Math.sin(auntie.root.rotation.y),grab),
       y+.724+.038*Math.abs(Math.sin(walk))+.16*Math.sin(Math.PI*grab),
@@ -266,7 +267,7 @@ export function buildDelivery(labelTexture,glow){
       2.43*(1-enter)-.31*wave+.41*pan,1.07-.68*wide,5.71+wide*1.36+leave*1.15);
   }
 
-  function climbPole(t){
+  function climbPole(t,lips){
     const {cycle,grip,y,toss,snag}=poleBeat(t);
     const u=step(t,0,.88),reach=step(t,9.08,9.86),land=step(t,8.84,9.88);
     const x=-1.38+.8*u+.053*Math.sin(cycle*Math.PI*2);
@@ -274,7 +275,7 @@ export function buildDelivery(labelTexture,glow){
     santa.group.position.set(x,y+.38*Math.sin(Math.PI*land),z);
     santa.group.rotation.y=-1.12*(1-u)-.16*land-1.43*snag;
     const kick=Math.PI*2*cycle;
-    santa.walk({stride:kick,climb:grip,lean:.16*grip-.11*toss,
+    santa.walk({speech:lips.Santa,stride:kick,climb:grip,lean:.16*grip-.11*toss,
       hands:side=>{
         if(snag>.1)return [.51,1.14+Math.sin(t*14+side)*.18,side*.53];
         if(side===1 && reach)return [.81,.53+Math.sin(toss*Math.PI)*.71,.36];
@@ -285,11 +286,11 @@ export function buildDelivery(labelTexture,glow){
     const fall=step(t,2.43,3.44)*(1-step(t,5.5,6.29));
     uncle.root.position.set(-2.37,-H,1.32);
     uncle.root.rotation.y=.45;
-    uncle.act(t,fall,fall);
+    uncle.act(t,lips.Uncle,fall);
     auntie.root.position.set(2.19,0,1.27);
     auntie.root.rotation.y=-.62;
     const reaction=step(t,7.62,8.1);
-    auntie.act(t,reaction, reaction*(1-step(t,12.4,14)),0,step(t,13.2,14));
+    auntie.act(t,lips.Auntie, reaction*(1-step(t,12.4,14)),0,step(t,13.2,14));
     // The parcel clears the rail and drops into the basket. The shorts
     // slip off their pegs a beat later and get caught on Santa's hat.
     gift.position.set(mix(x-.62+reach*1.2,1.55,toss),
@@ -303,13 +304,13 @@ export function buildDelivery(labelTexture,glow){
     aim(x+1.3*pan-.82*fall,y+1.06,z-.18*pan,
       -1.92+2.32*u+1.04*Math.sin(t*.8)-1.12*fall,.45+.38*Math.cos(t*.6),5.63+pan*1.12-.67*snag);
   }
-  return (renderer,aspect,route,t)=>{
+  return (renderer,aspect,route,t,lips)=>{
     camera.aspect=aspect;
     camera.fov=aspect<1.18?53:46;
     camera.updateProjectionMatrix();
     lift.visible=feet.visible=route==='lift';
     pole.visible=!lift.visible;
-    if(lift.visible)rideLift(t);else climbPole(t);
+    if(lift.visible)rideLift(t,lips);else climbPole(t,lips);
     renderer.render(scene,camera);
   };
 }

@@ -353,3 +353,61 @@ test('both resident scripts have timed Malay, English and Mandarin punchlines',(
     }
   }
 });
+
+import { createDub, mouthAt } from './dub.js';
+import { statSync } from 'node:fs';
+
+test('all 36 performances animate only the captioned character and close between lines',()=>{
+  for(const [route,beats] of Object.entries(scripts)){
+    for(const lang of ['ms','en','zh-Hans']){
+      for(const [i,[start,who]] of beats.entries()){
+        const end=beats[i+1]?.[0]??duration;
+        let peak=0;
+        for(let frame=Math.round(start*40);frame<Math.round(end*40);frame++){
+          const lips=mouthAt(route,frame/40,lang);
+          for(const [role,value] of Object.entries(lips)){
+            assert.ok(value>=0 && value<=1);
+            if(role!==who) assert.equal(value,0);
+          }
+          peak=Math.max(peak,lips[who]);
+        }
+        assert.ok(peak>.5,route+' '+lang+' '+who+' at '+start);
+        assert.ok(mouthAt(route,start,lang)[who]<.05);
+      }
+      assert.deepEqual(mouthAt(route,duration,lang),{Santa:0,Uncle:0,Auntie:0});
+    }
+    for(const stem of ['ms','en','zh','fx']){
+      assert.ok(statSync(new URL('../public/voice/'+route+'-'+stem+'.mp3',import.meta.url)).size>10000);
+    }
+  }
+});
+
+test('late loads cannot start a skipped film, and changing language keeps effects in sync',async t=>{
+  t.mock.method(globalThis,'fetch',async path=>({ok:true,arrayBuffer:async()=>path}));
+  const active=new Map();
+  const ctx={
+    state:'running',currentTime:10,
+    decodeAudioData:async path=>({path,duration}),
+    createBufferSource:()=>({
+      connect(){},disconnect(){},
+      start(now,offset){active.set(this.buffer.path,[now,offset]);},
+      stop(){active.delete(this.buffer.path);}
+    })
+  };
+  const dub=createDub(ctx,{});
+  dub.frame('pole','ms',0);
+  dub.stop();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(active.size,0);
+  dub.warm('zh-Hans');
+  await new Promise(resolve=>setImmediate(resolve));
+  dub.frame('pole','ms',2);
+  assert.deepEqual(active.get('/voice/pole-ms.mp3'),[10,2]);
+  ctx.currentTime++;
+  dub.frame('pole','zh-Hans',3);
+  assert.equal(active.size,2);
+  assert.deepEqual(active.get('/voice/pole-fx.mp3'),[10,2]);
+  assert.deepEqual(active.get('/voice/pole-zh.mp3'),[11,3]);
+  dub.stop();
+  assert.equal(active.size,0);
+});

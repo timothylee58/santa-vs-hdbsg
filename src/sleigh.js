@@ -69,7 +69,8 @@ export function buildSleigh({walking=false}={}) {
   bead(torso,snow,0,-.31,0,.51,.105,.44);
   bead(torso,snow,.09,.69,0,.49,.49,.48);
   bead(torso,0xffb488,.27,.73,0,.4,.38,.421);
-  bead(torso,snow,.4,.39,0,.43,.39,.42);
+  const beard=bead(torso,snow,.4,.39,0,.43,.39,.42);
+  const mouth=bead(torso,0x59152a,.812,.446,0,.045,.019,.134);
   bead(torso,0xe56c49,.68,.66,0,.126,.106,.116);
   part(torso,'hat',red,-.05,1.34,0,.565,.94,.55,.37);
   bead(torso,snow,.04,1,0,.605,.147,.538,.09);
@@ -130,7 +131,11 @@ export function buildSleigh({walking=false}={}) {
   }
 
   // Ground poses use feet as the origin. Hand targets are in the torso frame.
-  function walk({stride,lean,hands,climb}){
+  function walk({stride,lean,hands,climb,speech=0}){
+    mouth.scale.y=.019+.098*speech;
+    mouth.scale.z=.134-.023*speech;
+    mouth.position.y=.446-.033*speech;
+    beard.position.y=.39-.046*speech;
     pilot.position.set(0,.925+.07*Math.abs(Math.sin(stride)),0);
     torso.rotation.z=lean;
     sack.position.set(-.83,1.39+.05*Math.cos(stride),0);

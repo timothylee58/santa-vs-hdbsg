@@ -1,5 +1,7 @@
-// Every sound is synthesized with Web Audio: no files to download. Off until the visitor turns it on,
-// because browsers block audio before a user gesture and a voting page shouldn't surprise anyone.
+import { createDub } from './dub.js';
+
+// Unlock the shared mixer and load finale audio only after the visitor opts in.
+let dub;
 const FADE = 0.005;
 let ctx = null;
 let master, sfx, ambient;
@@ -14,6 +16,7 @@ function ensure() {
   master = ctx.createGain();
   master.gain.value = 0.8;
   master.connect(ctx.destination);
+  dub = createDub(ctx,master);
   sfx = ctx.createGain();
   sfx.gain.value = 0.5;
   sfx.connect(master);
@@ -88,9 +91,12 @@ export const sound = {
     if (on && !ensure()) return false;
     enabled = on;
     if (!ctx) return enabled;
-    if (on) { ctx.resume(); startBed(); } else stopBed();
+    if (on) { ctx.resume(); startBed(); } else { dub.stop(); stopBed(); }
     return enabled;
   },
+  warmFilm: lang => play(() => dub.warm(lang)),
+  film: (route,lang,t) => play(() => dub.frame(route,lang,t)),
+  stopFilm: () => dub?.stop(),
   blip: () => play(() => tone({ from: vary(880), to: vary(1320), dur: 0.09, gain: 0.25 })),
   sting: () => play(() => [523.25, 659.25, 783.99].forEach((f, i) => tone({ type: 'triangle', from: f, start: i * 0.11, dur: 0.22, gain: 0.22 }))),
   ding: (floor) => play(() => tone({ from: 988 + floor * 18, dur: 0.18, gain: 0.12 })),

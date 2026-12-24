@@ -50,7 +50,7 @@ h1{gap:12px}
 #connection[data-state=live]:before{background:#168452;box-shadow:0 0 0 4px #d9ead9}
 #connection[data-state=down]:before{background:var(--red)}
 #soundToggle,#showQr,#wave{border:1px solid var(--rule)}
-#soundToggle[aria-pressed=false] .on,#soundToggle[aria-pressed=true] .off{display:none}
+:is(#soundToggle,#filmSound)[aria-pressed=false] .on,:is(#soundToggle,#filmSound)[aria-pressed=true] .off{display:none}
 #showQr,#qrClose{background:var(--ink);color:white;padding-inline:16px;border:none}
 #showQr:hover,#qrClose:hover{background:#276052}
 .game{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(345px,1fr);gap:clamp(28px,4vw,60px);margin:36px 0;align-items:center}
@@ -496,18 +496,21 @@ html[lang=zh-Hans] h1{font-family:Fraunces,Georgia,serif}
 .stage[data-finale] .filmHud{display:block}
 .stage[data-finale] :is(#ride,.viewToggle,.stamp,.dragHint,.liftChip,.replay,.fireworks,.ribbons){display:none}
 .stage[data-finale] .scene3d{touch-action:pan-y!important}
-.shotName,#skipEnding{position:absolute;top:10px;min-height:44px;display:flex;align-items:center;font:750 clamp(12px,1.35vw,16px) var(--sans)}
+.shotName,.filmActions{position:absolute;top:10px;min-height:44px;display:flex;align-items:center;font:750 clamp(12px,1.35vw,16px) var(--sans)}
 .shotName{left:16px;text-shadow:0 1px 4px #05162b}
-#skipEnding{pointer-events:auto;right:10px;background:#071e32de;border:1px solid #fff8e97a}
-#skipEnding:hover{background:#12444b}
+.filmActions{pointer-events:auto;right:10px;gap:6px}
+#filmSound{width:44px;padding:0;border-radius:50%}
+.filmActions button{font:inherit;min-height:44px;background:#071e32de;border:1px solid #fff8e97a}
+.filmActions button:hover{background:#12444b}
 .subtitles{position:absolute;inset:auto 5% 4%;text-align:center;font:750 clamp(16px,1.9vw,23px)/1.25 var(--display);text-shadow:0 1px 4px #071627,0 1px 2px #071627;text-wrap:balance}
 .speaker{display:block;color:var(--gold);font:800 clamp(12px,1.35vw,16px) var(--sans);margin-bottom:3px}
 #otherEnding{margin:10px auto 0;color:var(--ink);text-decoration:underline;text-underline-offset:4px;font-size:14px}
 .game:has(.stage:is([data-view=flat],[data-finale],[data-ride])) #otherEnding{display:none}
 @media(prefers-reduced-motion:reduce){#otherEnding{display:none}}
 @media(max-width:680px){
-  .shotName,#skipEnding{top:4px;font-size:11px}
-  #skipEnding{right:5px;padding:4px 8px}
-  .shotName{left:10px;max-width:61%}
+  .shotName,.filmActions{top:4px;font-size:11px}
+  .filmActions{right:5px}
+  #skipEnding{padding:4px 8px}
+  .shotName{left:10px;max-width:calc(100% - 166px);line-height:1.15}
   .subtitles{bottom:3%;font-size:15px}
 }
