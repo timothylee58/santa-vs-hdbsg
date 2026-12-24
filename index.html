@@ -78,6 +78,33 @@
       <div class="routeEnds"><span>Kutub Utara</span><span class="routeHome" id="routeHome"></span><span>Pulang</span></div></div>
     </div>
     <p id="trackerNext"></p><p id="waveBack" role="status"></p>
+    <div class="arrival">
+      <svg class="post" aria-hidden="true" viewBox="0 0 96 96">
+        <path d="M12 81H85" stroke="#ffce63" stroke-width="3" stroke-linecap="round"/>
+        <rect x="39" y="44" width="12" height="36" fill="#fffaea"/>
+        <path d="M39 62l12-7v7l-12 7zm0 13 12-7v7l-12 6z" fill="#e5573c"/>
+        <path fill="#dc412f" d="M13 58V35q0-16 16-16h35q17 0 17 16v23Z"/>
+        <path fill="#992e27" d="M13 58V35q0-16 16-16t16 16v23Z"/>
+        <path d="M25 44V28h45v28H25z" fill="#fff5d8" transform="rotate(-12 47 42)"/>
+        <path d="M23 33l25 10 19-19" stroke="#cc7c50" stroke-width="2" fill="none"/>
+        <path d="M74 43V8h16v11H74" stroke="#ffcd55" stroke-width="4" fill="#ffcd55"/>
+        <circle cx="74" cy="44" r="4" fill="#ffcd55"/>
+        <path fill="#f8de8a" d="M10 9l2 6 6 2-6 2-2 6-2-6-6-2 6-2zm57 53 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+      </svg>
+      <div class="etaText">
+        <h3 id="arrivalTitle">Santa ke kawasan anda</h3>
+        <strong id="arrivalCount" role="timer"></strong>
+        <p id="arrivalTime"></p>
+      </div>
+      <div class="locate">
+        <div class="locateControls">
+          <select id="town" aria-label="Pilih kawasan untuk anggaran ketibaan"><option value="">Zon waktu peranti</option></select>
+          <button id="locate" aria-describedby="locationNote"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg><span>Guna lokasi</span></button>
+        </div>
+        <p id="locationNote" role="status">Anggaran permainan. Lokasi hanya digunakan pada peranti ini.</p>
+      </div>
+    </div>
+    <div class="skyShow"><span>Bunga api Krismas · 25 Dis, 00:00 MYT</span><button id="previewFireworks">Pratonton bunga api</button></div>
     <details><summary>CCTV Kutub Utara</summary><div class="cctv" id="cctv"></div></details>
   </section>
   <footer><span id="roomName"></span><button id="share"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 15 6-6m-5-2 3-3a5 5 0 1 1 7 7l-3 3m-3 3-3 3a5 5 0 1 1-7-7l3-3"/></svg><span>Salin link undi</span></button>

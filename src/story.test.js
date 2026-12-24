@@ -68,3 +68,44 @@ test('the LRT starts beside the block and crosses the scene without jumping', ()
     }
   }
 });
+
+import { christmasElapsed } from './fireworks.js';
+import { areaFor, arrivalAt, places } from './arrival.js';
+import { trafficPose, ROAD_Z } from './street.js';
+
+test('Christmas fireworks start at midnight MYT and run for two minutes every year', () => {
+  for(const year of [2026,2027,2028]){
+    const start = Date.UTC(year,11,24,16);
+    assert.equal(christmasElapsed(start-1), null);
+    assert.equal(christmasElapsed(start), 0);
+    assert.equal(christmasElapsed(start+119999), 119.999);
+    assert.equal(christmasElapsed(start+120000), null);
+    assert.equal(christmasElapsed(Date.UTC(year,11,25)), null);
+  }
+});
+test('personal ETA follows the nearest stop, with device midnight as fallback', () => {
+  const midnight=Date.UTC(2026,11,24,16);
+  assert.equal(arrivalAt(2026,null),new Date(2026,11,25).getTime());
+  assert.equal(arrivalAt(2026,areaFor({latitude:3.14,longitude:101.69})),midnight);
+  const penang=areaFor({latitude:5.41,longitude:100.33});
+  assert.equal(penang.area,'George Town');
+  assert.equal(arrivalAt(2026,penang),midnight+5*60000);
+  for(const [name,latitude,longitude] of places) {
+    const stop=areaFor({latitude,longitude});
+    assert.ok(stop.east || stop.distance<=600,name);
+    assert.ok(Math.abs(arrivalAt(2026,stop)-midnight)<=12*60000,name);
+    assert.equal('latitude' in stop || 'longitude' in stop,false);
+  }
+});
+test('vehicles stay on the left, move continuously and maintain headway',()=>{
+  for(const lane of [-1,1]){
+    for(let t=0;t<45;t+=.25){
+      const traffic=Array.from({length:6},(_,i)=>trafficPose(t,lane,i));
+      traffic.forEach(({x,z},i)=>{
+        assert.equal(Math.sign(ROAD_Z-z),lane);
+        if(Math.abs(x)<42) assert.equal(Math.sign(trafficPose(t+.1,lane,i).x-x),lane);
+        assert.ok(Math.abs(traffic[(i+1)%6].x-x)>15.9);
+      });
+    }
+  }
+});

@@ -29,6 +29,10 @@ export function scenery(parent, name) {
       const cylinder = new THREE.CylinderGeometry(top, bottom, height, sides);
       draw(cylinder, tint, x, y, z, 1, 1, 1, angle);
     },
+    disc(tint, x, y, z, radius, depth) {
+      const disc = new THREE.CylinderGeometry(radius, radius, depth, 14).rotateX(Math.PI/2);
+      draw(disc, tint, x, y, z, 1, 1, 1);
+    },
     finish() {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));

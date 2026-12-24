@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { ENDINGS, STAMPS, ROUND_SECONDS, readRoom, roundPhase } from './story.js';
 import { mountTracker } from './trackerUI.js';
 import { mountCctv } from './cctv.js';
+import { mountFireworks } from './fireworks.js';
 import { mountFlyover } from './flyover.js';
 import { sound } from './audio.js';
 import './style.css';
@@ -45,6 +46,7 @@ try {
 // 3D is the default view; the flat illustration holds the layout while Three.js loads and stays as the fallback.
 let scene3d = null;
 const stage = $('stage');
+mountFireworks(stage, $('previewFireworks'));
 const toggle = stage.querySelector('.viewToggle');
 function setView(view) {
   stage.dataset.view = view;

@@ -103,7 +103,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  for (const [x, z, s] of [[-9, 6, 2.2], [10.5, 5, 1.6], [-12, -3, 3], [13, -4, 2.6], [0, 9, 1.4]]) {
+  for (const [x, z, s] of [[-12, 5, 1.35], [10.5, 5, 1.6], [-12, -3, 3], [13, -4, 2.6]]) {
     const mound = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), toon(0x28695c));
     mound.scale.y = 0.35;
     mound.position.set(x, 0, z);
@@ -410,7 +410,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   });
   // OrbitControls claims every touch; pan-y hands vertical swipes back to the page so the stage never traps scrolling.
   canvas.style.touchAction = 'pan-y';
-  const baseTarget = new THREE.Vector3(1.2, 6.6, 0);
+  const baseTarget = new THREE.Vector3(1.2, 6.04, 0);
   const focus = { waiting: baseTarget, tie: new THREE.Vector3(1.8, 6.4, 1), lift: new THREE.Vector3(3.6, 6.2, 0.5), pole: new THREE.Vector3(-1.5, 4.2, 2), round: baseTarget, empty: new THREE.Vector3(0.5, 4, 1) };
   focus.tie = new THREE.Vector3(-1.5, 5.5, 1);
   controls.target.copy(baseTarget);
@@ -427,7 +427,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
 
   // Idle and voting show the whole estate; an ending dollies in so the disaster reads.
   let baseDist = 30;
-  const WIDE = 1.36;
+  const WIDE = 1.47;
   function fit() {
     const w = stage.clientWidth;
     const h = stage.clientHeight;

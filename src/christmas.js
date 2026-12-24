@@ -84,10 +84,10 @@ export function decorate(scene, glowMat, roof) {
   box(gold,-3.46,roof+.62,2.15,.25,.22,.15);
 
   // A lantern-lit walkway frames the playable parcel.
-  box(0xb88468,3.2,.016,13.1,4.25,.03,22);
-  for(let z=2.8; z<24; z+=1.04) box(0xd5b292,3.2,.04,z,4,.035,.98);
+  box(0xb88468,3.2,.016,5.1,4.25,.03,6);
+  for(let z=2.8; z<8; z+=1.04) box(0xd5b292,3.2,.04,z,4,.035,.98);
   for (const x of [.85,5.55]) {
-    for (const z of [3.35,6.65,9.95]) {
+    for (const z of [3.35,6.5]) {
       for(let k=0;k<7;k++) tier(k%2 ? red:cream,x,k*.19+.095,z,.105,.105,.195,8);
       tier(0x112f36,x,1.39,z,.26,.2,.14,8);
       tier(0xffe9a3,x,1.69,z,.18,.235,.5,6);
@@ -119,7 +119,7 @@ export function decorate(scene, glowMat, roof) {
     const h = 1.35 + .65*Math.sin(i*19);
     tier(i%3 ? 0x14534b : 0x207161, x, h/2, -5, 1.5, .62, h, 7);
   }
-  for (const [x,z] of [[-5,7],[-6.6,7.4],[9.6,7.1],[8.2,7.3],[-3.6,7.7],[10.5,6.6]]) {
+  for (const [x,z] of [[9.6,6.6],[8.2,6.5],[10.5,6.6]]) {
     tier(0x10443f,x,.38,z,1.1,.61,.85,8);
     tier(0x28755c,x,.9,z,.74,.26,.44,8);
     for (let j=0;j<5;j++) {
