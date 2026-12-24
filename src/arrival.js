@@ -2,7 +2,7 @@ import { HOME_STOP, STOPS, schedule } from './tracker.js';
 
 // Approximate city centres for the fictional delivery route. Never send a player's location to a server.
 export const places = [
-  ['Toa Payoh',1.333,103.849],['Kota Kinabalu',5.98,116.07],['Miri',4.4,113.99],['Kuching',1.55,110.35],
+  ['Toa Payoh',1.333,103.849],
   ['Changi',1.36,103.99],['Tampines',1.353,103.945],['Bedok',1.324,103.93],
   ['East Coast',1.302,103.91],['Marina Bay',1.283,103.86],['Woodlands',1.436,103.786],
   ['Jurong East',1.333,103.742],['Yishun',1.43,103.835],['Punggol',1.405,103.902],
@@ -12,6 +12,7 @@ export const places = [
 const routeCities = places.filter(([name])=>STOPS.some(([city])=>city===name));
 export const hubs = [
   ...routeCities,
+  ['Kota Kinabalu',5.98,116.07],['Miri',4.4,113.99],['Kuching',1.55,110.35],
   [HOME_STOP,1.333,103.849],['Bangkok',13.75,100.5],
   ['Manila',14.6,120.98],['Tokyo',35.68,139.69],['Auckland',-36.85,174.76],
   ['Sydney',-33.87,151.21],['Mumbai',19.08,72.88],['Dubai',25.2,55.27],
