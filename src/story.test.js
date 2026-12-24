@@ -355,7 +355,7 @@ test('both resident scripts have timed Malay, English and Mandarin punchlines',(
 });
 
 import { createDub, mouthAt } from './dub.js';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 
 test('all 36 performances animate only the captioned character and close between lines',()=>{
   for(const [route,beats] of Object.entries(scripts)){
@@ -402,12 +402,38 @@ test('late loads cannot start a skipped film, and changing language keeps effect
   dub.warm('zh-Hans');
   await new Promise(resolve=>setImmediate(resolve));
   dub.frame('pole','ms',2);
-  assert.deepEqual(active.get('/voice/pole-ms.mp3'),[10,2]);
+  assert.deepEqual(active.get('/voice/pole-ms.mp3?edition=my'),[10,2]);
   ctx.currentTime++;
   dub.frame('pole','zh-Hans',3);
   assert.equal(active.size,2);
-  assert.deepEqual(active.get('/voice/pole-fx.mp3'),[10,2]);
-  assert.deepEqual(active.get('/voice/pole-zh.mp3'),[11,3]);
+  assert.deepEqual(active.get('/voice/pole-fx.mp3?edition=my'),[10,2]);
+  assert.deepEqual(active.get('/voice/pole-zh.mp3?edition=my'),[11,3]);
   dub.stop();
   assert.equal(active.size,0);
+});
+
+test('local picker, camera feeds and dialogue stay in the MY edition',async()=>{
+  const {feeds}=await import('./poleArt.js');
+  assert.deepEqual(feeds.map(([id])=>id),['workshop','dock','sky','home']);
+  const art=feeds.map(([, ,draw])=>draw());
+  for(const marker of ['petronas-towers', 'kl-tower', 'SERI KL']) assert.deepEqual(art.map(svg=>svg.includes(marker)),[false,false,false,true]);
+  assert.doesNotMatch(art.join('')+JSON.stringify(scripts),/BLK 1225|marina-bay-sands|singapore-flyer|Kopi O|National Service|咖啡乌/i);
+  for(const [name,lat,lon] of places) assert.ok(name!=='Singapore' && name!=='Toa Payoh',name);
+});
+
+test('MY voice takes match their route and language',async()=>{
+  const {createHash}=await import('node:crypto');
+  // Update these fingerprints only when replacing the corresponding recordings.
+  const takes={
+    "lift-en": "ddeea5e7150767f83b7f048da255877f1eb77b1ecb0ddb0852a70e78d8899ac6",
+    "lift-ms": "084a0c1dd8d1b1f56293d48ba7ce6d6bb3352171a3f4c94ccecdf7d6b236aad3",
+    "lift-zh": "e6035436f8e19a442d4bb66fee96744bef4e819c539e11d64aca5854511ebd53",
+    "pole-en": "eb891628171930ebc940618ea2b39566d674431a229f117c59362d70aa6f273d",
+    "pole-ms": "e93886f05b23b3bd1109956747dd1baa85c235267075b28b3ccc0166e86176fb",
+    "pole-zh": "e203287695ef00bdf8beaa4071043d6c56698fc9c09430c147c16a8f978b8936"
+};
+  for(const [key,expected] of Object.entries(takes)){
+    const bytes=readFileSync(new URL('../public/voice/'+key+'.mp3',import.meta.url));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,key);
+  }
 });

@@ -87,16 +87,16 @@ function home(){
   return night+row(21,i=>{
     const y=160+(115*i)%87;
     return rect(i*32,y,31,210,'#173658')+row(7,j=>rect(i*32+4,y+7+12*j,21,4,(i+j)%3?'#4273a4':gold));
-  })+at(69,189,1,tower)+at(134,189,1,tower)+rect(84,169,36,9,'#a4dbff')+
-    path('M534 280 549 96 561 96 572 280','#b2d2ed')+rect(552,41,6,74,red)+bulb(555,41,4)+
-    path('M517 121H594L571 151H538Z',gold)+rect(517,115,77,16,red,9)+rect(513,120,86,5,snow)+
+  })+'<g id="petronas-towers">'+at(69,189,1,tower)+at(134,189,1,tower)+rect(84,169,36,9,'#a4dbff')+'</g>'+
+    '<g id="kl-tower">'+path('M534 280 549 96 561 96 572 280','#b2d2ed')+rect(552,41,6,74,red)+bulb(555,41,4)+
+    path('M517 121H594L571 151H538Z',gold)+rect(517,115,77,16,red,9)+rect(513,120,86,5,snow)+'</g>'+
     rect(172,167,308,202,'#ffa17a')+rect(153,147,345,23,red)+rect(209,110,236,41,'#a82832',5)+
     '<text x="327" y="138" font-family="sans-serif" font-weight="800" font-size="24" text-anchor="middle" fill="#fff5cf">SERI KL</text>'+
     row(3,j=>row(7,i=>rect(190+41*i,180+49*j,29,38,(i+j)%4?'#ffdd89':'#39608a')+rect(203+41*i,180+49*j,3,38,ink))+
       rect(162,208+49*j,328,12,snow))+
     row(20,i=>bulb(165+i*17,167+8*Math.abs(Math.sin(i*.65)),3))+
     '<g class="delivered">'+parcel(442,146,.97,pine)+'</g>'+
-    rect(0,326,640,34,ink)+'<g class="rail">'+at(0,289,1,row(3,i=>rect(i*137,0,132,38,snow,8)+rect(i*137,25,132,7,red)+row(5,j=>rect(i*137+6+j*25,5,20,14,ink,3))))+'</g>';
+    rect(0,326,640,34,ink)+'<g class="rail">'+at(0,289,1,row(3,i=>rect(i*137,0,132,38,snow,8)+rect(i*137,21,132,5,'#174e90')+rect(i*137,26,132,4,red)+row(5,j=>rect(i*137+6+j*25,5,20,14,ink,3))))+'</g>';
 }
 
 export const feeds=[['workshop','Bengkel',workshop],['dock','Kereta luncur',dock],['sky','Langit',sky],['home','Bumbung Seri KL',home]];
