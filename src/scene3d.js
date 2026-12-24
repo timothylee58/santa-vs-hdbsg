@@ -67,7 +67,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   stage.prepend(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x5b4f9e, 60, 190);
+  scene.fog = new THREE.Fog(0x376687, 56, 244);
   const camera = new THREE.PerspectiveCamera(35, 2, 0.1, 260);
   const ramp = toonRamp();
   const glow = glowTexture();
@@ -414,7 +414,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
 
   // Idle and voting show the whole estate; an ending dollies in so the disaster reads.
   let baseDist = 30;
-  const WIDE = 1.6;
+  const WIDE = 1.36;
   function fit() {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
@@ -603,7 +603,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     if (chip) {
       const show = route === 'lift' && carFloor !== null;
       chip.hidden = !show;
-      if (show) chip.textContent = `LIFT A ${carFloor < LIFT_TARGET ? '▲' : '●'} ${Math.max(1, Math.round(carFloor))}`;
+      if (show) chip.textContent = `LIF A ${carFloor < LIFT_TARGET ? '▲' : '●'} ${Math.max(1, Math.round(carFloor))}`;
     }
 
     if (!reducedMotion) {

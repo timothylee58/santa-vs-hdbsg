@@ -30,22 +30,22 @@ export function mountTracker({ now = () => Date.now(), onFlyover }) {
 
     let title, label, count, next;
     if (s.phase === 'before') {
-      title = 'Santa is still packing at the North Pole';
-      label = 'Takes off in';
+      title = 'Santa masih membungkus hadiah';
+      label = 'Berlepas dalam';
       count = formatCountdown(s.msToNext);
-      next = `First stop: ${s.stops[1].name}. Pangsapuri Seri KL gets its parcel at Malaysia midnight.`;
+      next = `Destinasi pertama ialah ${s.stops[1].name}. Santa tiba di KL pada tengah malam.`;
     } else if (s.phase === 'flying') {
       const here = s.stops[s.index].name;
       const overHome = here === HOME_STOP;
-      title = overHome ? 'Santa is over Pangsapuri Seri KL right now!' : s.msToHome > 0 ? `Santa just left ${here}` : `Santa is past Pangsapuri Seri KL, leaving ${here}`;
-      label = s.msToHome > 0 ? 'Pangsapuri Seri KL in' : `${s.next.name} in`;
+      title = overHome ? 'Santa dah sampai di Pangsapuri Seri KL!' : s.msToHome > 0 ? `Santa baru bertolak dari ${here}` : `Selepas KL, Santa kini berlepas dari ${here}`;
+      label = s.msToHome > 0 ? 'Tiba di KL dalam' : `${s.next.name} dalam`;
       count = formatCountdown(s.msToHome > 0 ? s.msToHome : s.msToNext);
-      next = `Next stop: ${s.next.name} at ${formatMalaysiaTime(s.next.at)}`;
+      next = `Seterusnya, ${s.next.name} pada ${formatMalaysiaTime(s.next.at)}`;
     } else {
-      title = 'Santa is home. Ho ho ho.';
-      label = 'Route complete';
-      count = 'All stops done';
-      next = 'Every stop on the route has had its delivery.';
+      title = 'Santa dah balik!';
+      label = 'Perjalanan selesai';
+      count = 'Semua dah sampai';
+      next = 'Semua hadiah telah dihantar.';
     }
     $('trackerTitle').textContent = title;
     $('trackerLabel').textContent = label;
@@ -58,7 +58,7 @@ export function mountTracker({ now = () => Date.now(), onFlyover }) {
   $('wave').addEventListener('click', () => {
     onFlyover?.();
     const s = trackSanta(now());
-    $('waveBack').textContent = s.phase === 'flying' ? 'Santa waved back from the sleigh!' : 'Santa saw that. He’s waving from the workshop.';
+    $('waveBack').textContent = s.phase === 'flying' ? 'Santa lambai balik dari atas kereta luncur!' : 'Santa nampak! Dia lambai balik dari bengkel.';
     clearTimeout(waveTimer);
     waveTimer = setTimeout(() => ($('waveBack').textContent = ''), 3000);
   });

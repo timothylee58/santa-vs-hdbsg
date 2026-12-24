@@ -1,12 +1,12 @@
 export const DEFAULT_ROOM = 'pangsapuri-seri-kl';
 export const ROUND_SECONDS = 12;
 export const ENDINGS = {
-  waiting: ['Santa tersangkut dekat flat', 'Mula pusingan 12 saat. Semua undi, semua tengok apa jadi.'],
-  round: ['Santa tunggu arahan korang', 'Jumlah setiap pilihan disorok pada skrin sampai masa tamat. Pilih yang paling havoc.'],
+  waiting: ['Santa tersangkut dekat flat!', 'Tak ada cerobong. Macam mana Santa nak hantar parcel ke tingkat lapan?'],
+  round: ['Santa tunggu arahan korang', 'Pilih lif atau ampaian sebelum masa tamat.'],
   empty: ['Tak ada siapa undi', 'Santa tinggal parcel di lobi pangsapuri. Esok baru cuba lagi.'],
   tie: ['Santa terpaksa naik tangga', 'Lif rosak. Lapan tingkat, satu parcel, Santa dah pancit.'],
   lift: ['Adoi, salah tingkat!', 'Lif berhenti tiap tingkat. Makcik tingkat lapan ambil parcel dulu.'],
-  pole: ['Parcel tersangkut di ampaian!', 'Parcel tersangkut di kain jemuran jiran. Sekali parcel dan seluar pendek jatuh!']
+  pole: ['Parcel tersangkut di ampaian!', 'Sekali parcel jatuh bersama seluar pendek jiran!']
 };
 export const STAMPS = {
   lift: 'DIAMBIL MAKCIK: TINGKAT 8',

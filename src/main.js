@@ -5,6 +5,7 @@ import { mountCctv } from './cctv.js';
 import { mountFlyover } from './flyover.js';
 import { sound } from './audio.js';
 import './style.css';
+import { paintEstate } from './illustration.js';
 
 const $ = (id) => document.getElementById(id);
 const room = readRoom(new URLSearchParams(location.search).get('room'));
@@ -14,8 +15,8 @@ const buttons = [...document.querySelectorAll('[data-choice]')];
 let voter, voted = null, busy = false, ready = false, refreshVersion = 0, live = false;
 let round = null, revealSeen = null, db = null;
 let refresh = async () => {};
-$('roomName').textContent = 'ROOM: ' + room;
-for (let i = 0; i < 24; i++) $('windows').append(document.createElement('span'));
+$('roomName').textContent = 'Bilik · ' + room;
+paintEstate($('estateArt'));
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flyover = mountFlyover({ reducedMotion, onFly: () => sound.bells() });
@@ -26,10 +27,10 @@ mountCctv(document.getElementById('cctv'));
 const soundBtn = $('soundToggle');
 function showSound(on) {
   soundBtn.setAttribute('aria-pressed', String(on));
-  soundBtn.innerHTML = `<span aria-hidden="true">${on ? '🔔' : '🔇'}</span> Sound ${on ? 'on' : 'off'}`;
+  soundBtn.title = on ? "Matikan bunyi" : "Hidupkan bunyi";
 }
 soundBtn.addEventListener('click', () => {
-  const on = sound.setEnabled(!sound.enabled);
+  const on = sound.setEnabled(soundBtn.getAttribute('aria-pressed') !== 'true');
   showSound(on);
   sound.click();
   try { localStorage.setItem('santa-my-sound', on ? 'on' : 'off'); } catch {}
@@ -72,19 +73,29 @@ const voteLink = () => {
 // Projector helper: a big QR of this room's link so the audience joins in one scan.
 $('showQr').addEventListener('click', async () => {
   sound.click();
+  const trigger = $('showQr');
+  trigger.disabled = true;
+  trigger.setAttribute('aria-busy', 'true');
+  try {
   const { toCanvas } = await import('qrcode');
   const href = voteLink().href;
-  await toCanvas($('qrCanvas'), href, { width: 320, margin: 1, color: { dark: '#1d2a44', light: '#ffffff' } });
+  await toCanvas($('qrCanvas'), href, { width: 320, margin: 4, color: { dark: '#1d2a44', light: '#ffffff' } });
   $('qrLink').textContent = href.replace(/^https?:\/\//, '');
   $('qrDialog').showModal();
+  } catch {
+    window.prompt('QR gagal dimuat. Salin link undi ini:', voteLink().href);
+  } finally {
+    trigger.disabled = false;
+    trigger.removeAttribute('aria-busy');
+  }
 });
 $('qrClose').addEventListener('click', () => $('qrDialog').close());
 $('share').addEventListener('click', async () => {
   const link = voteLink();
   try {
     await navigator.clipboard.writeText(link.href);
-    $('share').textContent = 'Link disalin!';
-    setTimeout(() => $('share').textContent = 'Salin link undi', 1800);
+    $('share').querySelector('span').textContent = 'Link disalin!';
+    setTimeout(() => $('share').querySelector('span').textContent = 'Salin link undi', 1800);
   } catch {
     window.prompt('Salin link undi ini:', link.href);
   }
@@ -104,7 +115,12 @@ function controls() {
     b.setAttribute('aria-pressed', String(voted === b.dataset.choice));
   }
   const phase = roundPhase(round, Date.now());
-  $('startRound').disabled = busy || !ready || phase === 'open' || phase === 'closing';
+  const start = $('startRound');
+  start.disabled = busy || !ready || phase === 'open' || phase === 'closing';
+  start.hidden = phase === 'open' || phase === 'closing';
+  start.setAttribute('aria-busy', String(busy && !start.hidden));
+  const label = busy ? 'Memulakan…' : round ? 'Main lagi' : 'Mula pusingan';
+  if (start.querySelector('span').textContent !== label) start.querySelector('span').textContent = label;
 }
 
 function pop(choice) {
@@ -158,28 +174,30 @@ function show(lift, pole, total) {
     // Suspense: the split stays hidden until the server closes the round.
     $('liftCount').textContent = '?';
     $('poleCount').textContent = '?';
-    $('turnout').textContent = `${total} ${total === 1 ? 'vote' : 'votes'} in`;
+    $('turnout').textContent = `${total} undi`;
     scene3d?.setTurnout(total);
+    paintEstate($('estateArt'), total);
     setRoute('round', false);
-    $('caseLabel').textContent = `02 / ROUND ${n}· ${total} VOTES SO FAR`;
-    $('verdict').textContent = phase === 'open' ? ENDINGS.round[0] : 'Counting the votes…';
+    $('caseLabel').textContent = `Pusingan ${n}`;
+    $('verdict').textContent = phase === 'open' ? ENDINGS.round[0] : 'Mengira undi…';
     $('punchline').textContent = ENDINGS.round[1];
     return;
   }
-  $('liftCount').textContent = fmt(lift);
-  $('poleCount').textContent = fmt(pole);
-  $('turnout').textContent = round ? `Round ${round.round_no}: ${lift + pole} ${lift + pole === 1 ? 'vote' : 'votes'}` : '';
+  $('liftCount').textContent = round ? fmt(lift) : '';
+  $('poleCount').textContent = round ? fmt(pole) : '';
+  $('turnout').textContent = round ? `${lift + pole} undi` : '';
   scene3d?.setTurnout(-1);
+  if (stage.dataset.route === 'round') paintEstate($('estateArt'));
   const route = round ? round.outcome : 'waiting';
   const fresh = revealSeen !== null && revealSeen !== round?.round_no;
   setRoute(route, !fresh);
   if (round) revealSeen = round.round_no;
-  $('caseLabel').textContent = round ? `02 / ROUND ${n}RESULT · ${lift + pole} VOTES` : '02 / DELIVERY STATUS';
+  $('caseLabel').textContent = round ? `Keputusan pusingan ${n}` : 'Undian penghantaran';
   $('verdict').textContent = ENDINGS[route][0];
   $('punchline').textContent = ENDINGS[route][1];
 }
 
-let lastTotal = 0;
+let lastTotal = 0, voteFailed = false;
 function tickClock() {
   const phase = roundPhase(round, Date.now());
   const clock = $('roundClock');
@@ -188,10 +206,12 @@ function tickClock() {
     clock.hidden = false;
     clock.textContent = Math.min(left, ROUND_SECONDS);
     clock.classList.toggle('hurry', left <= 3);
-    $('hint').textContent = voted ? 'Vote locked. Watch the windows light up.' : 'Vote now. One vote per browser per round.';
+    const hint = voted ? 'Undi diterima. Tunggu keputusan.' : 'Pilih satu cara untuk hantar parcel.';
+    if (ready && !busy && !voteFailed && $('hint').textContent !== hint) $('hint').textContent = hint;
   } else if (phase === 'closing') {
     clock.hidden = false;
     clock.textContent = '0';
+    if (ready && $('hint').textContent !== 'Mengira undi…') $('hint').textContent = 'Mengira undi…';
     closeRound();
   } else clock.hidden = true;
   controls();
@@ -207,7 +227,7 @@ async function closeRound() {
 
 function connect() {
   if (!url || !key) {
-    status('SETUP NEEDED', 'down');
+    status('Luar talian', 'down');
     $('hint').textContent = 'Set your Supabase URL and publishable key to enable voting.';
     return;
   }
@@ -219,7 +239,7 @@ function connect() {
       localStorage.setItem('santa-my-voter', voter);
     }
   } catch (error) {
-    status('SETUP NEEDED', 'down');
+    status('Luar talian', 'down');
     $('hint').textContent = 'Open on HTTPS or localhost with browser storage enabled.';
     console.error(error);
     return;
@@ -242,21 +262,22 @@ function connect() {
         if (!r.outcome) { lift = l.count ?? 0; pole = p.count ?? 0; }
       }
       if (version !== refreshVersion) return;
+      if (round?.round_no !== r?.round_no || mine) voteFailed = false;
       round = r;
       voted = mine;
       if (revealSeen === null) revealSeen = r?.outcome ? r.round_no : -1;
       ready = true;
-      status(live ? '● LIVE' : 'SYNCING', live ? 'live' : 'sync');
+      status(live ? 'Live' : 'Menyelaras', live ? 'live' : 'sync');
       const total = lift + pole;
       if (round && !round.outcome && total > lastTotal && lastTotal >= 0) { sound.blip(); scene3d?.burst('any'); }
       lastTotal = total;
-      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Start the next round when the room is ready.' : 'Tekan mula, semua ada 12 saat untuk undi.';
+      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Mula lagi apabila semua dah bersedia.' : 'Semua pemain dalam bilik ini boleh mengundi.';
       show(lift, pole, total);
       tickClock();
     } catch (error) {
       if (version !== refreshVersion) return;
-      status('RECONNECTING', 'down');
-      $('hint').textContent = 'Could not reach the game. Check the Malaysian voting setup and refresh.';
+      status('Terputus', 'down');
+      $('hint').textContent = 'Sambungan terputus. Mencuba semula…';
       ready = false;
       controls();
       console.error(error);
@@ -273,7 +294,7 @@ function connect() {
       lastTotal = 0;
       await refresh();
     } catch (error) {
-      $('hint').textContent = 'Couldn’t start a round. Try again.';
+      $('hint').textContent = 'Pusingan gagal dimulakan. Cuba lagi.';
       console.error(error);
     } finally {
       busy = false;
@@ -284,17 +305,21 @@ function connect() {
   for (const b of buttons) b.addEventListener('click', async () => {
     if (busy || voted || !ready || roundPhase(round, Date.now()) !== 'open') return;
     busy = true;
+    voteFailed = false;
+    b.setAttribute('aria-busy','true');
     pop(b.dataset.choice);
     controls();
-    $('hint').textContent = 'Dispatching…';
+    $('hint').textContent = 'Menghantar undi…';
     try {
       const { error } = await db.rpc('santa_my_cast_vote', { p_room: room, p_voter: voter, p_choice: b.dataset.choice, p_round: round.round_no });
       if (error && error.code !== '23505') throw error;
       await refresh();
     } catch (error) {
-      $('hint').textContent = roundPhase(round, Date.now()) === 'open' ? 'Vote didn’t go through. Try again.' : 'Too late, that round just closed.';
+      voteFailed = true;
+      $('hint').textContent = roundPhase(round, Date.now()) === 'open' ? 'Undi gagal dihantar. Cuba lagi.' : 'Masa mengundi dah tamat.';
       console.error(error);
     } finally {
+      b.removeAttribute('aria-busy');
       busy = false;
       controls();
     }
@@ -307,7 +332,7 @@ function connect() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'santa_my_rounds', filter: 'room=eq.' + room }, soon)
     .subscribe((channelState) => {
       live = channelState === 'SUBSCRIBED';
-      if (ready) status(live ? '● LIVE' : 'SYNCING', live ? 'live' : 'sync');
+      if (ready) status(live ? 'Live' : 'Menyelaras', live ? 'live' : 'sync');
       if (live) refresh();
     });
   // Polling backs up the socket; faster while a round is running so the reveal never lags.
