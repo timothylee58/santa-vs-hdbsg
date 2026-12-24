@@ -109,3 +109,33 @@ test('vehicles stay on the left, move continuously and maintain headway',()=>{
     }
   }
 });
+
+import { along, flightAt, distanceKm, KL, routePoints, klIndex } from './flight.js';
+test('the globe visits each scheduled city and stays at the pole outside the flight',()=>{
+  const stops=schedule(2026);
+  assert.equal(stops.length,routePoints.length);
+  for (const [i,stop] of stops.entries()) {
+    assert.ok(distanceKm(flightAt(trackSanta(stop.at)).point,routePoints[i])<1e-6,stop.name);
+  }
+  assert.equal(flightAt(trackSanta(stops[0].at-1000)).point[1],90);
+  assert.equal(flightAt(trackSanta(stops.at(-1).at+1000)).point[1],90);
+});
+test('Singapore to KL closes half the distance by 23:57:30 MYT and reaches zero at midnight',()=>{
+  const atKL=Date.UTC(2026,11,24,16);
+  const start=distanceKm(routePoints[klIndex-1],KL);
+  assert.ok(start>300 && start<330);
+  const mid=flightAt(trackSanta(atKL-150000));
+  assert.ok(Math.abs(distanceKm(mid.point,KL)-start/2)<1e-5);
+  assert.ok(distanceKm(flightAt(trackSanta(atKL)).point,KL)<1e-5);
+  const penang=distanceKm(KL,[100.33,5.41]);
+  assert.ok(penang>290 && penang<300);
+});
+test('spherical interpolation crosses the date line instead of passing through Greenwich',()=>{
+  const mid=along([179,0],[-179,0],.5);
+  assert.ok(Math.abs(mid[0])>179.99);
+  assert.equal(mid[1],0);
+  for(let i=1;i<routePoints.length;i++){
+    const a=routePoints[i-1], b=routePoints[i];
+    assert.ok(Math.abs(distanceKm(a,along(a,b,.33))-distanceKm(a,b)*.33)<1e-5);
+  }
+});

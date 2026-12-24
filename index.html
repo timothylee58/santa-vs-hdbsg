@@ -65,44 +65,54 @@
       <p id="hint" role="status">Sedang menyambung…</p>
     </section>
   </div>
-  <section class="tracker" aria-labelledby="trackerTitle">
-    <div class="trackHead"><h2 id="trackerTitle">Jejak Santa</h2><button id="wave"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12-2-4a1.6 1.6 0 0 1 3-1l3 5-3-8a1.55 1.55 0 0 1 3-1l3 8-2-7a1.6 1.6 0 0 1 3-1l3 8-1-5a1.55 1.55 0 0 1 3-.5l2 8c2 8-8 12-13 6l-5-5c-2-2 0-4 3-2Z"/></svg>Lambai Santa</button></div>
-    <div class="trackBody">
-      <div class="countdown"><span id="trackerLabel"></span><strong id="trackerCount"></strong></div>
-      <div class="map"><div class="route" id="route" aria-hidden="true"><div class="routeFill" id="routeFill"></div><span class="routeSleigh" id="routeSleigh"><svg class="santa" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#173c34" stroke-width="2.5" stroke-linejoin="round">
+  <section class="tracker" id="jejak-santa" aria-labelledby="trackerHeading">
+    <div class="trackHead"><h2 id="trackerHeading">Jejak Santa</h2><button id="wave"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12-2-4a1.6 1.6 0 0 1 3-1l3 5-3-8a1.55 1.55 0 0 1 3-1l3 8-2-7a1.6 1.6 0 0 1 3-1l3 8-1-5a1.55 1.55 0 0 1 3-.5l2 8c2 8-8 12-13 6l-5-5c-2-2 0-4 3-2Z"/></svg>Lambai Santa</button></div>
+    <p id="waveBack" role="status"></p>
+    <div class="flightPanel">
+      <div class="planetSide">
+        <div id="planet" tabindex="0" role="group" aria-label="Glob 3D. Seret atau guna kekunci anak panah untuk putar. Tekan tambah atau tolak untuk zum.">
+          <canvas id="world" aria-hidden="true"></canvas>
+          <canvas id="paths" aria-hidden="true"></canvas>
+          <span id="pilot" hidden aria-hidden="true"><svg class="santa" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#173c34" stroke-width="2.5" stroke-linejoin="round">
 <path fill="#e8442f" d="M8 22Q12 1 31 3Q48 3 57 19L44 16L48 26Z"/><circle cx="56" cy="21" r="6" fill="#fffdf4"/>
 <path fill="#fffdf4" d="M9 31Q0 45 12 48Q13 56 22 55Q30 67 39 55Q48 56 49 48Q60 44 51 30Z"/>
 <rect x="11" y="19" width="38" height="25" rx="12" fill="#ffbf86"/><path fill="#fffdf4" d="M8 19Q27 13 49 19Q55 21 50 29Q31 24 9 29Q3 27 8 19Z"/>
 <path d="M21 32v2m18-2v2" stroke-width="3.5" stroke-linecap="round"/><circle cx="30" cy="43" r="5" fill="#963e2b"/>
-<path fill="white" d="M30 37Q20 33 14 42Q21 47 30 42Q39 47 46 42Q39 33 30 37Z"/><ellipse cx="30" cy="37" rx="5" ry="3.4" fill="#ff8059" stroke-width="1.6"/></svg></span></div>
-      <div class="routeEnds"><span>Kutub Utara</span><span class="routeHome" id="routeHome"></span><span>Pulang</span></div></div>
-    </div>
-    <p id="trackerNext"></p><p id="waveBack" role="status"></p>
-    <div class="arrival">
-      <svg class="post" aria-hidden="true" viewBox="0 0 96 96">
-        <path d="M12 81H85" stroke="#ffce63" stroke-width="3" stroke-linecap="round"/>
-        <rect x="39" y="44" width="12" height="36" fill="#fffaea"/>
-        <path d="M39 62l12-7v7l-12 7zm0 13 12-7v7l-12 6z" fill="#e5573c"/>
-        <path fill="#dc412f" d="M13 58V35q0-16 16-16h35q17 0 17 16v23Z"/>
-        <path fill="#992e27" d="M13 58V35q0-16 16-16t16 16v23Z"/>
-        <path d="M25 44V28h45v28H25z" fill="#fff5d8" transform="rotate(-12 47 42)"/>
-        <path d="M23 33l25 10 19-19" stroke="#cc7c50" stroke-width="2" fill="none"/>
-        <path d="M74 43V8h16v11H74" stroke="#ffcd55" stroke-width="4" fill="#ffcd55"/>
-        <circle cx="74" cy="44" r="4" fill="#ffcd55"/>
-        <path fill="#f8de8a" d="M10 9l2 6 6 2-6 2-2 6-2-6-6-2 6-2zm57 53 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
-      </svg>
-      <div class="etaText">
-        <h3 id="arrivalTitle">Santa ke kawasan anda</h3>
-        <strong id="arrivalCount" role="timer"></strong>
-        <p id="arrivalTime"></p>
+<path fill="white" d="M30 37Q20 33 14 42Q21 47 30 42Q39 47 46 42Q39 33 30 37Z"/><ellipse cx="30" cy="37" rx="5" ry="3.4" fill="#ff8059" stroke-width="1.6"/></svg></span>
+          <span id="globeLoading" role="status">Memuatkan glob…</span>
+          <div class="zoom" aria-label="Zum glob" role="group">
+            <button id="zoomIn" aria-label="Zum masuk">+</button>
+            <button id="zoomOut" aria-label="Zum keluar">−</button>
+          </div>
+        </div>
+        <div class="routeKey"><span>Dilalui</span><span>Akan dilalui</span><span>Seret untuk putar</span></div>
+        <div class="views" role="group" aria-label="Fokus glob">
+          <button data-focus="santa" aria-pressed="true">Ikut Santa</button>
+          <button data-focus="malaysia" aria-pressed="false">Malaysia</button>
+          <button data-focus="you" aria-pressed="false" hidden>Destinasi</button>
+        </div>
       </div>
+      <div class="flightInfo">
+        <div class="simLabel">Simulasi penerbangan</div>
+        <h3 id="trackerTitle">Laluan Santa</h3>
+        <p id="trackerNext"></p>
+        <div class="klStop"><span id="trackerLabel"></span><strong id="trackerCount"></strong></div>
+        <div class="etaText">
+          <h3 id="arrivalTitle"></h3>
+          <div class="measures">
+            <div><span>Jarak dari Santa</span><strong id="distance"></strong></div>
+            <div><span id="etaLabel">Tiba dalam</span><strong id="arrivalCount" role="timer"></strong></div>
+          </div>
+          <p id="arrivalTime"></p>
+        </div>
       <div class="locate">
         <div class="locateControls">
-          <select id="town" aria-label="Pilih kawasan untuk anggaran ketibaan"><option value="">Zon waktu peranti</option></select>
+          <select id="town" aria-label="Pilih kawasan untuk anggaran ketibaan"><option value="">Kuala Lumpur</option></select>
           <button id="locate" aria-describedby="locationNote"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg><span>Guna lokasi</span></button>
         </div>
-        <p id="locationNote" role="status">Anggaran permainan. Lokasi hanya digunakan pada peranti ini.</p>
+        <p id="locationNote" role="status">Pilih bandar atau guna lokasi anda. Lokasi kekal pada peranti ini.</p>
       </div>
+    </div>
     </div>
     <div class="skyShow"><span>Bunga api Krismas · 25 Dis, 00:00 MYT</span><button id="previewFireworks">Pratonton bunga api</button></div>
     <details><summary>CCTV Kutub Utara</summary><div class="cctv" id="cctv"></div></details>

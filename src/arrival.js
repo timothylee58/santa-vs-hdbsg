@@ -1,7 +1,7 @@
 import { HOME_STOP, schedule } from './tracker.js';
 
 // Approximate city centres for the fictional delivery route. Never send a player's location to a server.
-const hubs = [
+export const hubs = [
   [HOME_STOP,3.14,101.69],['Singapore',1.29,103.85],['Bangkok',13.75,100.5],
   ['Manila',14.6,120.98],['Tokyo',35.68,139.69],['Auckland',-36.85,174.76],
   ['Sydney',-33.87,151.21],['Mumbai',19.08,72.88],['Dubai',25.2,55.27],
@@ -10,7 +10,7 @@ const hubs = [
   ['Honolulu',21.31,-157.86],['Kiritimati',1.87,-157.43]
 ];
 const rad=Math.PI/180;
-function km(lat,lng,x,y){
+export function km(lat,lng,x,y){
   const a=Math.sin((lat-x)*rad/2)**2+Math.cos(lat*rad)*Math.cos(x*rad)*Math.sin((lng-y)*rad/2)**2;
   return 12742*Math.asin(Math.min(1,Math.sqrt(a)));
 }

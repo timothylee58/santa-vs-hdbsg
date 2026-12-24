@@ -1,106 +1,80 @@
 import { areaFor, places, arrivalAt } from './arrival.js';
-import { trackSanta, formatCountdown, formatMalaysiaTime, HOME_STOP } from './tracker.js';
+import { trackSanta, formatCountdown, HOME_STOP } from './tracker.js';
+import { flightAt, KL, distanceKm } from './flight.js';
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
+const cityName = name => name === 'North Pole' ? 'Kutub Utara' : name === HOME_STOP ? 'Kuala Lumpur' : name;
+const clockOptions = {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'};
+const localTime = new Intl.DateTimeFormat('ms-MY',{...clockOptions,timeZoneName:'short'});
+const malaysiaTime = new Intl.DateTimeFormat('ms-MY',{...clockOptions,timeZone:'Asia/Kuala_Lumpur'});
+const integer = new Intl.NumberFormat('en-MY',{maximumFractionDigits:0});
 
 export function mountTracker({ now = () => Date.now(), onFlyover }) {
-  const route = $('route');
-  let built = false;
-  const town = $('town');
-  const locate = $('locate');
-  const note = $('locationNote');
+  const town = $('town'), locate = $('locate'), note = $('locationNote');
   const defaultNote = note.textContent;
-  const localTime = new Intl.DateTimeFormat('ms-MY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'short'});
-  const malaysiaTime = new Intl.DateTimeFormat('ms-MY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Kuala_Lumpur'});
-  let stop = null;
-  let selectedTown = '';
-  for (const [name] of places) town.add(new Option(name,name));
-  function selectArea(coords,name='') {
+  const own = new Option('Lokasi saya','gps');
+  let destination = KL, stop = null, personal = false, globe;
+  for (const [name] of places.slice(1)) town.add(new Option(name,name));
+
+  function selectArea(coords, gps = false) {
+    personal = gps;
+    // Only this page keeps the chosen point. Never put it into storage, room links or requests.
+    destination = coords ? [coords.longitude, coords.latitude] : KL;
     stop = coords ? areaFor(coords) : null;
-    selectedTown = name;
-    note.textContent = !stop ? defaultNote : stop.east || stop.distance<=600
-      ? 'Simulasi dari ' + (stop.name===HOME_STOP?'KL':stop.name) + ' · sekitar ' + stop.distance + ' km. Lokasi tidak disimpan.'
+    if (gps) {
+      town.add(own);
+      town.value='gps';
+    } else own.remove();
+    locate.querySelector('span').textContent = gps ? 'Padam lokasi' : 'Guna lokasi';
+    note.textContent = !stop ? defaultNote : stop.east || stop.distance <= 600
+      ? 'Jarak garis lurus. Anggaran tiba melalui ' + cityName(stop.name) + '. Lokasi tidak disimpan.'
       : 'Di luar laluan Santa. Anggaran ikut zon waktu peranti.';
-    tick();
+    tick(true);
   }
   town.addEventListener('change',()=>{
     const place=places.find(([name])=>name===town.value);
-    selectArea(place ? {latitude:place[1],longitude:place[2]} : null, town.value);
+    selectArea(place ? {latitude:place[1],longitude:place[2]} : null);
   });
   locate.addEventListener('click',()=>{
-    if(stop && !selectedTown) { selectArea(null); return; }
+    if (personal) { town.value=''; selectArea(null); return; }
     locate.disabled = town.disabled = true;
     note.textContent='Mencari kawasan anda…';
     function done(coords) {
       locate.disabled = town.disabled = false;
       if(!coords) {
-        note.textContent='Lokasi tidak tersedia. Pilih bandar atau guna zon waktu peranti.';
+        note.textContent='Lokasi tidak tersedia. Pilih bandar untuk melihat jarak dan masa tiba.';
         return;
       }
-      town.value='';
-      selectArea(coords);
+      selectArea(coords,true);
     }
     if (!navigator.geolocation) return done(null);
-    navigator.geolocation.getCurrentPosition(p=>done(p.coords),()=>done(null),{timeout:8000, maximumAge:300000,enableHighAccuracy:false});
+    navigator.geolocation.getCurrentPosition(p=>done(p.coords),()=>done(null),{timeout:8000,maximumAge:300000,enableHighAccuracy:false});
   });
 
-  function build(state) {
-    const n = state.stops.length - 1;
-    state.stops.forEach((s, i) => {
-      const dot = document.createElement('span');
-      dot.className = 'routeDot' + (s.name === HOME_STOP ? ' home' : '');
-      dot.style.left = (i / n) * 100 + '%';
-      route.append(dot);
-    });
-    const homeIndex = state.stops.indexOf(state.home);
-    $('routeHome').style.left = (homeIndex / n) * 100 + '%';
-    built = true;
-  }
-
-  function tick() {
+  function tick(changed = false) {
     const time=now();
-    const s = trackSanta(time);
-    const arrival=arrivalAt(new Date(s.home.at).getUTCFullYear(),stop);
-    const personal=!!stop && !selectedTown;
-    const area=selectedTown || stop?.area || 'kawasan anda';
+    const s=trackSanta(time);
+    const flight=flightAt(s);
+    const arrival=stop ? arrivalAt(new Date(s.home.at).getUTCFullYear(),stop) : s.home.at;
+    const area=personal ? (stop.area || 'lokasi anda') : town.value || 'Kuala Lumpur';
     $('arrivalTitle').textContent='Santa ke '+area;
-    $('arrivalCount').textContent=arrival>time ? formatCountdown(arrival-time) : 'Santa dah sampai!';
-    const useMYT = selectedTown || stop?.area || stop?.name===HOME_STOP;
+    $('arrivalCount').textContent=arrival>time ? formatCountdown(arrival-time) : 'Dah tiba!';
+    $('etaLabel').textContent=arrival>time ? 'Tiba dalam' : 'Status';
+    const useMYT = !personal || stop?.area || stop?.name===HOME_STOP;
     $('arrivalTime').textContent='Anggaran · '+(useMYT ? malaysiaTime.format(arrival)+' MYT' : localTime.format(arrival));
-    locate.querySelector('span').textContent=personal?'Padam lokasi':'Guna lokasi';
-    const option = personal?'Lokasi saya':'Zon waktu peranti';
-    if(town.options[0].textContent!==option) town.options[0].textContent=option;
-    if (!built) build(s);
-    const dots = route.querySelectorAll('.routeDot');
-    dots.forEach((d, i) => d.classList.toggle('passed', i <= s.index));
-    $('routeFill').style.width = s.progress * 100 + '%';
-    $('routeSleigh').style.left = s.progress * 100 + '%';
-    $('routeHome').textContent = `${HOME_STOP} · ${formatMalaysiaTime(s.home.at)}`;
-
-    let title, label, count, next;
-    if (s.phase === 'before') {
-      title = 'Santa masih membungkus hadiah';
-      label = 'Berlepas dalam';
-      count = formatCountdown(s.msToNext);
-      next = `Destinasi pertama ialah ${s.stops[1].name}. Santa tiba di KL pada tengah malam.`;
-    } else if (s.phase === 'flying') {
-      const here = s.stops[s.index].name;
-      const overHome = here === HOME_STOP;
-      title = overHome ? 'Selamat Hari Krismas! Santa dah tiba di KL.' : s.msToHome > 0 ? `Santa baru bertolak dari ${here}` : `Selepas KL, Santa kini berlepas dari ${here}`;
-      label = s.msToHome > 0 ? 'Tiba di KL dalam' : `${s.next.name} dalam`;
-      count = formatCountdown(s.msToHome > 0 ? s.msToHome : s.msToNext);
-      next = `Seterusnya, ${s.next.name} pada ${formatMalaysiaTime(s.next.at)}`;
+    const km=distanceKm(flight.point,destination);
+    $('distance').textContent=km>0.001 && km<1 ? '< 1 km' : integer.format(km)+' km';
+    if(s.phase==='flying'){
+      $('trackerTitle').textContent=cityName(s.stops[s.index].name)+' → '+cityName(s.next.name);
+      $('trackerNext').textContent='Tiba di '+cityName(s.next.name)+' pada '+malaysiaTime.format(s.next.at)+' MYT';
     } else {
-      title = 'Santa dah balik!';
-      label = 'Perjalanan selesai';
-      count = 'Semua dah sampai';
-      next = 'Semua hadiah telah dihantar.';
+      $('trackerTitle').textContent='Kutub Utara';
+      $('trackerNext').textContent=s.phase==='before' ? 'Santa sedang membungkus hadiah. Destinasi pertama ialah Kiritimati.' : 'Semua hadiah dah sampai. Santa balik ke bengkel!';
     }
-    $('trackerTitle').textContent = title;
-    $('trackerLabel').textContent = label;
-    $('trackerCount').textContent = count;
-    $('trackerNext').textContent = next;
-    route.dataset.phase = s.phase;
+    const home = time>=s.home.at;
+    $('trackerLabel').textContent=s.phase==='before' ? 'Berlepas dalam' : home ? 'Selamat Hari Krismas!' : 'Kuala Lumpur';
+    $('trackerCount').textContent=s.phase==='before' ? formatCountdown(s.msToNext) : home ? 'Santa dah singgah di KL' : '25 Dis, 00:00 MYT';
+    globe?.update(flight,destination,changed,personal ? 'Lokasi saya' : area);
   }
 
   let waveTimer;
@@ -113,5 +87,19 @@ export function mountTracker({ now = () => Date.now(), onFlyover }) {
   });
 
   tick();
-  setInterval(tick, 1000);
+  setInterval(tick,1000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tick(); });
+  const lazy = new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting) return;
+    lazy.disconnect();
+    import('./globe.js').then(({mountGlobe})=>{
+      globe=mountGlobe($('planet'));
+      tick();
+    }).catch(error=>{
+      $('globeLoading').textContent='Glob tidak tersedia. Masa dan jarak masih dikemas kini.';
+      document.querySelector('.planetSide').classList.add('offline');
+      console.warn('Globe unavailable',error);
+    });
+  },{rootMargin:'400px'});
+  lazy.observe($('planet'));
 }
