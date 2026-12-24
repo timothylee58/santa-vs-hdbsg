@@ -24,7 +24,7 @@ export function createDub(ctx, output) {
     if (!cache.has(key)) {
       const track = {};
       cache.set(key,track);
-      fetch('/voice/' + key + '.mp3?edition=my')
+      fetch('/voice/' + key + '.mp3?edition=my&v=2')
         .then(response => {
           if (!response.ok) throw Error(response.status);
           return response.arrayBuffer();
@@ -70,6 +70,19 @@ export function createDub(ctx, output) {
         source.start(now,seconds);
         playing.set(key,{source,origin:now-seconds});
       }
+    },
+    // Use the sample reaching the speakers, not the one entering the output queue.
+    audibleTime(route,lang,seconds) {
+      const track = playing.get(voiceKey(route,lang));
+      if (!track || ctx.state !== 'running') return seconds;
+      const now = ctx.currentTime;
+      const stamp = ctx.getOutputTimestamp?.();
+      const age = stamp ? (performance.now()-stamp.performanceTime)/1000 : Infinity;
+      const delay = stamp?.contextTime > 0 && age >= 0 && age < .25
+        ? now - stamp.contextTime - age
+        : (ctx.baseLatency || 0) + (ctx.outputLatency || 0);
+      const heard = now - track.origin - Math.max(0,Math.min(.4,delay));
+      return Number.isFinite(heard) ? Math.max(0,heard) : seconds;
     },
     stop() { for (const key of playing.keys()) stop(key); }
   };

@@ -13,14 +13,14 @@ export const scripts={
     [2.8,'Santa','Eh, siapa tekan semua butang?','Eh, who pressed every button?','咦，谁把每层都按了？'],
     [5.5,'Uncle','Bang, turun mamak? Tapau satu roti!','Going to the mamak? Tapau one roti!','要去嘛嘛档？帮我打包一份印度煎饼！'],
     [8.6,'Santa','Saya hantar hadiah, bukan roti!','I deliver presents, Uncle. No roti!','叔叔，我送礼物，不送煎饼啦！'],
-    [11.5,'Auntie','Ha, parcel saya! Dah bayar online!','My parcel! I paid online already!','我的包裹！我已经线上付款了！'],
-    [14.2,'Santa','Auntie! Itu untuk 8B. Ini 8A!','Auntie! That’s for 8B. This is 8A!','阿姨！那是给8B的，这里是8A！']
+    [11.5,'Auntie','Ha, parcel saya! Dah bayar online!','My parcel! I paid online already!','我的包裹！'],
+    [14.2,'Santa','Auntie! Itu 8B. Ini 8A!','Auntie! That’s for 8B. This is 8A!','阿姨！那是给8B的，这里是8A！']
   ],
   pole:[
     [0,'Santa','Jalan pintas ke tingkat lapan!','Shortcut to level eight!','抄近路去八楼！'],
-    [2.6,'Uncle','Oi! Ini tingkat tujuh lah!','Oi! This is level seven lah!','喂！这里是七楼啦！'],
+    [2.6,'Uncle','Bang, ini baru tingkat tujuh!','Oi! This is level seven lah!','喂！这里是七楼啦！'],
     [5.2,'Santa','Aduh… kena panjat balik.','Aiyo… back up I go.','哎哟……又得爬上去。'],
-    [8,'Auntie','Santa, jangan tarik! Baru jemur!','Santa, don’t pull! Just hung those up!','圣诞老人，别拉！我刚晾的！'],
+    [8,'Auntie','Santa, jangan tarik! Baru jemur!','Santa, don’t pull! Just hung those up!','别拉！我刚晾的！'],
     [11,'Auntie','Wah, masuk bakul terus!','Wah, straight into my basket!','哇，直接掉进我的篮子了！'],
     [14,'Santa','Siapa bagi saya seluar ni?','Who gave me shorts for Christmas?','谁送我一条圣诞短裤啊？']
   ]

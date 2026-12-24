@@ -101,6 +101,7 @@ export const sound = {
   setMusic(on) { music = on; holiday?.set(enabled,music); },
   warmFilm: lang => play(() => dub.warm(lang)),
   film: (route,lang,t) => play(() => { holiday.duck(true); dub.frame(route,lang,t); }),
+  filmTime: (route,lang,t) => enabled && dub ? dub.audibleTime(route,lang,t) : t,
   stopFilm() { holiday?.duck(false); dub?.stop(); },
   blip: () => play(() => tone({ from: vary(880), to: vary(1320), dur: 0.09, gain: 0.25 })),
   sting: () => play(() => [523.25, 659.25, 783.99].forEach((f, i) => tone({ type: 'triangle', from: f, start: i * 0.11, dur: 0.22, gain: 0.22 }))),
