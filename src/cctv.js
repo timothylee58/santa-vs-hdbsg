@@ -1,3 +1,4 @@
+import { tr, onLanguage } from './language.js';
 import { trackSanta } from './tracker.js';
 
 // Four fake North Pole CCTV feeds. Scenes are inline SVG animated by CSS; this module only swaps captions per tracker phase.
@@ -28,16 +29,21 @@ export function mountCctv(root, { now = () => Date.now() } = {}) {
     const sent = Math.max(0, s.index);
     const here = s.index >= 0 ? s.stops[s.index].name : 'North Pole';
     const cap = {
-      workshop: s.phase === 'done' ? 'Semua dah tidur.' : `${sent} daripada ${s.stops.length - 2} destinasi`,
+      workshop: s.phase === 'done' ? 'Semua dah tidur.' : tr('{0} daripada {1} destinasi',sent,s.stops.length-2),
       dock: s.phase === 'before' ? 'Sedang memuatkan hadiah' : s.phase === 'flying' ? 'Santa dah berlepas' : 'Rusa sedang berehat',
-      sky: s.phase === 'flying' ? (s.index <= 0 ? 'Berlepas dari Kutub Utara' : `Dihantar ke ${here}`) : s.phase === 'before' ? 'Belum dikesan' : 'Langit cerah',
+      sky: s.phase === 'flying' ? (s.index <= 0 ? 'Berlepas dari Kutub Utara' : tr('Dihantar ke {0}',tr(here==='Pangsapuri Seri KL'?'Kuala Lumpur':here))) : s.phase === 'before' ? 'Belum dikesan' : 'Langit cerah',
       home: s.msToHome > 0 ? 'Menunggu parcel…' : 'Parcel dah sampai!'
     };
-    for (const id in cap) by[id].querySelector('.camCap').textContent = cap[id];
+    for (const id in cap) by[id].querySelector('.camCap').textContent = tr(cap[id]);
     cams.forEach((c) => (c.querySelector('.camTime').textContent = t));
     root.dataset.phase = s.phase;
     root.dataset.home = s.msToHome > 0 ? 'waiting' : 'done';
   }
-  tick();
+  function translateCams(){
+    FEEDS.forEach(f=>by[f.id].querySelector('.camTag').textContent=tr(f.cam));
+    tick();
+  }
+  onLanguage(translateCams);
+  translateCams();
   setInterval(tick, 1000);
 }

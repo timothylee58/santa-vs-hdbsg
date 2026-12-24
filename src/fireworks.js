@@ -1,3 +1,4 @@
+import { tr, onLanguage } from './language.js';
 // Christmas midnight in Malaysia is 16:00 UTC on Christmas Eve.
 export function christmasElapsed(now) {
   const start = Date.UTC(new Date(now).getUTCFullYear(), 11, 24, 16);
@@ -14,7 +15,7 @@ function drawSky(g, width, height, t) {
   const last = Math.floor(t/interval);
   for (let n=Math.max(0,last-3);n<=last;n++) {
     const age=t-n*interval;
-    const x=width*[.36,.69,.52,.15,.84,.42][n%6];
+    const x=width*[.16,.76,.48,.11,.91,.22][n%6];
     const y=height*[.116,.15,.122,.175,.136][n%5];
     const launch = .44;
     if(age<launch) {
@@ -58,6 +59,12 @@ function drawSky(g, width, height, t) {
   g.globalAlpha=1;
 }
 
+export const PASS_SECONDS=12;
+export function flyoverProgress(t,still) {
+  if(t===null) return null;
+  return still ? .5 : (t%PASS_SECONDS)/PASS_SECONDS;
+}
+
 export function mountFireworks(stage, button) {
   const canvas = document.createElement('canvas');
   canvas.className='fireworks';
@@ -66,6 +73,10 @@ export function mountFireworks(stage, button) {
   stage.append(canvas);
   const g=canvas.getContext('2d');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const flat=document.querySelector('#flyover svg').cloneNode(true);
+  flat.classList.add('roofFlight');
+  stage.querySelector('.flat').appendChild(flat);
+  let showTime=null;
   let previewUntil=0, frame=0, timer=0;
   function tick(){
     clearTimeout(timer);
@@ -73,8 +84,14 @@ export function mountFireworks(stage, button) {
     const now=Date.now();
     const elapsed=christmasElapsed(now);
     const preview=elapsed===null && now<previewUntil;
-    button.disabled=elapsed!==null;
-    const label=elapsed!==null ? 'Selamat Hari Krismas!' : preview ? 'Hentikan pratonton' : 'Pratonton bunga api';
+    showTime=elapsed ?? (preview ? PASS_SECONDS-(previewUntil-now)/1000 : null);
+    stage.toggleAttribute('data-flyover',showTime!==null);
+    if(showTime!==null && stage.dataset.view==='flat'){
+      const progress=flyoverProgress(showTime,reduced.matches);
+      flat.style.left=(progress*144-22)+'%';
+      flat.style.top=(12+3*Math.sin(progress*9))+'%';
+    }
+    const label=tr(elapsed!==null ? 'Lihat Santa di atas pangsapuri' : preview ? 'Hentikan pratonton' : 'Pratonton Santa dan bunga api');
     if(button.textContent!==label) button.textContent=label;
     canvas.hidden=elapsed===null && !preview;
     if(document.hidden) return;
@@ -89,20 +106,23 @@ export function mountFireworks(stage, button) {
       canvas.height=Math.round(h*dpr);
       g.setTransform(dpr,0,0,dpr,0,0);
     }
-    const t=elapsed ?? 12-(previewUntil-now)/1000;
+    const t=showTime;
     drawSky(g,w,h,reduced.matches ? 1.65 : t);
     if(reduced.matches) timer=setTimeout(tick,1000-now%1000);
     else frame=requestAnimationFrame(tick);
   }
   button.addEventListener('click',()=>{
-    if(Date.now()<previewUntil) previewUntil=0;
+    if(christmasElapsed(Date.now())!==null) stage.scrollIntoView({block:'center'});
+    else if(Date.now()<previewUntil) previewUntil=0;
     else {
-      previewUntil=Date.now()+12000;
+      previewUntil=Date.now()+PASS_SECONDS*1000;
       stage.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
     }
     tick();
   });
   document.addEventListener('visibilitychange',tick);
   reduced.addEventListener('change',tick);
+  onLanguage(tick);
   tick();
+  return ()=>showTime;
 }

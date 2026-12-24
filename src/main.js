@@ -1,3 +1,4 @@
+import { mountLanguage, onLanguage, say, tr } from './language.js';
 import { createClient } from '@supabase/supabase-js';
 import { ENDINGS, STAMPS, ROUND_SECONDS, readRoom, roundPhase } from './story.js';
 import { mountTracker } from './trackerUI.js';
@@ -8,6 +9,7 @@ import { sound } from './audio.js';
 import './style.css';
 import { paintEstate } from './illustration.js';
 
+mountLanguage();
 const $ = (id) => document.getElementById(id);
 const room = readRoom(new URLSearchParams(location.search).get('room'));
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -16,7 +18,9 @@ const buttons = [...document.querySelectorAll('[data-choice]')];
 let voter, voted = null, busy = false, ready = false, refreshVersion = 0, live = false;
 let round = null, revealSeen = null, db = null;
 let refresh = async () => {};
-$('roomName').textContent = 'Bilik · ' + room;
+function showRoom(){ $('roomName').textContent = tr('Bilik')+' · '+room; }
+showRoom();
+onLanguage(showRoom);
 paintEstate($('estateArt'));
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,8 +32,9 @@ mountCctv(document.getElementById('cctv'));
 const soundBtn = $('soundToggle');
 function showSound(on) {
   soundBtn.setAttribute('aria-pressed', String(on));
-  soundBtn.title = on ? "Matikan bunyi" : "Hidupkan bunyi";
+  soundBtn.title = tr(on ? "Matikan bunyi" : "Hidupkan bunyi");
 }
+onLanguage(()=>showSound(soundBtn.getAttribute('aria-pressed')==='true'));
 soundBtn.addEventListener('click', () => {
   const on = sound.setEnabled(soundBtn.getAttribute('aria-pressed') !== 'true');
   showSound(on);
@@ -46,7 +51,7 @@ try {
 // 3D is the default view; the flat illustration holds the layout while Three.js loads and stays as the fallback.
 let scene3d = null;
 const stage = $('stage');
-mountFireworks(stage, $('previewFireworks'));
+const showTime=mountFireworks(stage, $('previewFireworks'));
 const toggle = stage.querySelector('.viewToggle');
 function setView(view) {
   stage.dataset.view = view;
@@ -57,7 +62,7 @@ function setView(view) {
 }
 toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) { sound.click(); setView(v); } });
 import('./scene3d.js').then(({ mountScene }) => {
-  scene3d = mountScene(stage, { reducedMotion, onLiftFloor: (f) => sound.ding(f), onEnding: showStamp });
+  scene3d = mountScene(stage, { reducedMotion, showTime, onLiftFloor: (f) => sound.ding(f), onEnding: showStamp });
   scene3d.setRoute(stage.dataset.route, { instant: true });
   if (STAMPS[stage.dataset.route]) showStamp(stage.dataset.route);
   toggle.hidden = false;
@@ -85,7 +90,7 @@ $('showQr').addEventListener('click', async () => {
   $('qrLink').textContent = href.replace(/^https?:\/\//, '');
   $('qrDialog').showModal();
   } catch {
-    window.prompt('QR gagal dimuat. Salin link undi ini:', voteLink().href);
+    window.prompt(tr('QR gagal dimuat. Salin link undi ini:'), voteLink().href);
   } finally {
     trigger.disabled = false;
     trigger.removeAttribute('aria-busy');
@@ -96,16 +101,16 @@ $('share').addEventListener('click', async () => {
   const link = voteLink();
   try {
     await navigator.clipboard.writeText(link.href);
-    $('share').querySelector('span').textContent = 'Link disalin!';
-    setTimeout(() => $('share').querySelector('span').textContent = 'Salin link undi', 1800);
+    say($('share').querySelector('span'),'Link disalin!');
+    setTimeout(() => say($('share').querySelector('span'),'Salin link undi'), 1800);
   } catch {
-    window.prompt('Salin link undi ini:', link.href);
+    window.prompt(tr('Salin link undi ini:'), link.href);
   }
 });
 
 // Badge colour follows connection health so a stale screen is obvious at a glance.
 function status(text, state) {
-  $('connection').textContent = text;
+  say($('connection'),text);
   $('connection').dataset.state = state;
 }
 // Compact big tallies (128K) so a busy room never breaks the button layout.
@@ -121,7 +126,7 @@ function controls() {
   start.disabled = busy || !ready || phase === 'open' || phase === 'closing';
   start.hidden = phase === 'open' || phase === 'closing';
   start.setAttribute('aria-busy', String(busy && !start.hidden));
-  const label = busy ? 'Memulakan…' : round ? 'Main lagi' : 'Mula pusingan';
+  const label = tr(busy ? 'Memulakan…' : round ? 'Main lagi' : 'Mula pusingan');
   if (start.querySelector('span').textContent !== label) start.querySelector('span').textContent = label;
 }
 
@@ -154,7 +159,7 @@ function showStamp(route) {
   if (!el.hidden) return;
   if (celebrateEnding && route !== 'empty') celebrate();
   celebrateEnding = false;
-  el.textContent = STAMPS[route];
+  say(el, STAMPS[route]);
   el.hidden = false;
   el.classList.remove('in');
   void el.offsetWidth;
@@ -197,27 +202,27 @@ function show(lift, pole, total) {
     // Suspense: the split stays hidden until the server closes the round.
     $('liftCount').textContent = '?';
     $('poleCount').textContent = '?';
-    $('turnout').textContent = `${total} undi`;
+    say($('turnout'),'{0} undi', total);
     scene3d?.setTurnout(total);
     paintEstate($('estateArt'), total);
     setRoute('round', false);
-    $('caseLabel').textContent = `Pusingan ${n}`;
-    $('verdict').textContent = phase === 'open' ? ENDINGS.round[0] : 'Mengira undi…';
-    $('punchline').textContent = ENDINGS.round[1];
+    say($('caseLabel'),'Pusingan {0}',n.trim());
+    say($('verdict'),phase === 'open' ? ENDINGS.round[0] : 'Mengira undi…');
+    say($('punchline'),ENDINGS.round[1]);
     return;
   }
   $('liftCount').textContent = round ? fmt(lift) : '';
   $('poleCount').textContent = round ? fmt(pole) : '';
-  $('turnout').textContent = round ? `${lift + pole} undi` : '';
+  say($('turnout'),round ? '{0} undi' : '', lift + pole);
   scene3d?.setTurnout(-1);
   if (stage.dataset.route === 'round') paintEstate($('estateArt'));
   const route = round ? round.outcome : 'waiting';
   const fresh = revealSeen !== null && revealSeen !== round?.round_no;
   setRoute(route, !fresh);
   if (round) revealSeen = round.round_no;
-  $('caseLabel').textContent = round ? `Keputusan pusingan ${n}` : 'Undian penghantaran';
-  $('verdict').textContent = ENDINGS[route][0];
-  $('punchline').textContent = ENDINGS[route][1];
+  say($('caseLabel'),round ? 'Keputusan pusingan {0}' : 'Undian penghantaran',n.trim());
+  say($('verdict'),ENDINGS[route][0]);
+  say($('punchline'),ENDINGS[route][1]);
 }
 
 let lastTotal = 0, voteFailed = false;
@@ -227,11 +232,12 @@ const lights = Array.from({ length: ROUND_SECONDS }, () => wire.appendChild(docu
 function showSeconds(seconds) {
   const clock = $('roundClock');
   const left = Math.min(seconds, ROUND_SECONDS);
-  if (clock.textContent === String(left)) return;
+  if (clock.textContent === String(left) && clock.dataset.lang===document.documentElement.lang) return;
+  clock.dataset.lang=document.documentElement.lang;
   clock.textContent = left;
-  clock.setAttribute('aria-label', left + ' saat lagi');
+  clock.setAttribute('aria-label', tr('{0} saat lagi',left));
   clock.classList.toggle('hurry', left <= 3);
-  $('seconds').textContent = left + ' saat';
+  $('seconds').textContent = tr('{0} saat',left);
   lights.forEach((light, i) => light.classList.toggle('lit', i < left));
 }
 function tickClock() {
@@ -240,11 +246,11 @@ function tickClock() {
   if (phase === 'open') {
     const left = Math.ceil((new Date(round.ends_at).getTime() - Date.now()) / 1000);
     showSeconds(left);
-    const hint = voted ? 'Dah masuk! Jom tengok Santa buat apa.' : 'Pilih satu cara untuk hantar parcel.';
+    const hint = tr(voted ? 'Dah masuk! Jom tengok Santa buat apa.' : 'Pilih satu cara untuk hantar parcel.');
     if (ready && !busy && !voteFailed && $('hint').textContent !== hint) $('hint').textContent = hint;
   } else if (phase === 'closing') {
     showSeconds(0);
-    if (ready && $('hint').textContent !== 'Mengira undi…') $('hint').textContent = 'Mengira undi…';
+    if (ready && $('hint').textContent !== tr('Mengira undi…')) say($('hint'),'Mengira undi…');
     closeRound();
   }
   controls();
@@ -261,7 +267,7 @@ async function closeRound() {
 function connect() {
   if (!url || !key) {
     status('Luar talian', 'down');
-    $('hint').textContent = 'Set your Supabase URL and publishable key to enable voting.';
+    say($('hint'),'Undian belum disediakan.');
     return;
   }
   try {
@@ -273,7 +279,7 @@ function connect() {
     }
   } catch (error) {
     status('Luar talian', 'down');
-    $('hint').textContent = 'Open on HTTPS or localhost with browser storage enabled.';
+    say($('hint'),'Gunakan HTTPS dan benarkan storan pelayar.');
     console.error(error);
     return;
   }
@@ -304,13 +310,13 @@ function connect() {
       const total = lift + pole;
       if (round && !round.outcome && total > lastTotal && lastTotal >= 0) { sound.blip(); scene3d?.burst('any'); }
       lastTotal = total;
-      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Mula lagi apabila semua dah bersedia.' : 'Ajak kawan imbas QR untuk undi bersama.';
+      if (roundPhase(round, Date.now()) !== 'open') say($('hint'),round ? 'Mula lagi apabila semua dah bersedia.' : 'Ajak kawan imbas QR untuk undi bersama.');
       show(lift, pole, total);
       tickClock();
     } catch (error) {
       if (version !== refreshVersion) return;
       status('Terputus', 'down');
-      $('hint').textContent = 'Sambungan terputus. Mencuba semula…';
+      say($('hint'),'Sambungan terputus. Mencuba semula…');
       ready = false;
       controls();
       console.error(error);
@@ -327,7 +333,7 @@ function connect() {
       lastTotal = 0;
       await refresh();
     } catch (error) {
-      $('hint').textContent = 'Pusingan gagal dimulakan. Cuba lagi.';
+      say($('hint'),'Pusingan gagal dimulakan. Cuba lagi.');
       console.error(error);
     } finally {
       busy = false;
@@ -342,14 +348,14 @@ function connect() {
     b.setAttribute('aria-busy','true');
     pop(b.dataset.choice);
     controls();
-    $('hint').textContent = 'Menghantar undi…';
+    say($('hint'),'Menghantar undi…');
     try {
       const { error } = await db.rpc('santa_my_cast_vote', { p_room: room, p_voter: voter, p_choice: b.dataset.choice, p_round: round.round_no });
       if (error && error.code !== '23505') throw error;
       await refresh();
     } catch (error) {
       voteFailed = true;
-      $('hint').textContent = roundPhase(round, Date.now()) === 'open' ? 'Undi gagal dihantar. Cuba lagi.' : 'Masa mengundi dah tamat.';
+      say($('hint'),roundPhase(round, Date.now()) === 'open' ? 'Undi gagal dihantar. Cuba lagi.' : 'Masa mengundi dah tamat.');
       console.error(error);
     } finally {
       b.removeAttribute('aria-busy');
@@ -374,4 +380,8 @@ function connect() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   refresh();
 }
+onLanguage(()=>{
+  controls();
+  if(ready) tickClock();
+});
 connect();

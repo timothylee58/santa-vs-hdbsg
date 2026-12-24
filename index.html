@@ -31,6 +31,11 @@
     <use href="#strand"/><use href="#strand" x="180"/>
   </svg>
   <div class="actions"><span id="connection" role="status">Menyambung</span>
+    <select id="language" aria-label="Bahasa">
+      <option value="ms" lang="ms">Melayu</option>
+      <option value="en" lang="en">English</option>
+      <option value="zh-Hans" lang="zh-Hans">中文</option>
+    </select>
     <button id="soundToggle" aria-label="Bunyi" title="Bunyi" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
     <button id="showQr" aria-label="Papar QR"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-3m-4-3v3m7-7v.1"/></svg><span>Papar QR</span></button>
   </div>
@@ -73,12 +78,7 @@
         <div id="planet" tabindex="0" role="group" aria-label="Glob 3D. Seret atau guna kekunci anak panah untuk putar. Tekan tambah atau tolak untuk zum.">
           <canvas id="world" aria-hidden="true"></canvas>
           <canvas id="paths" aria-hidden="true"></canvas>
-          <span id="pilot" hidden aria-hidden="true"><svg class="santa" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#173c34" stroke-width="2.5" stroke-linejoin="round">
-<path fill="#e8442f" d="M8 22Q12 1 31 3Q48 3 57 19L44 16L48 26Z"/><circle cx="56" cy="21" r="6" fill="#fffdf4"/>
-<path fill="#fffdf4" d="M9 31Q0 45 12 48Q13 56 22 55Q30 67 39 55Q48 56 49 48Q60 44 51 30Z"/>
-<rect x="11" y="19" width="38" height="25" rx="12" fill="#ffbf86"/><path fill="#fffdf4" d="M8 19Q27 13 49 19Q55 21 50 29Q31 24 9 29Q3 27 8 19Z"/>
-<path d="M21 32v2m18-2v2" stroke-width="3.5" stroke-linecap="round"/><circle cx="30" cy="43" r="5" fill="#963e2b"/>
-<path fill="white" d="M30 37Q20 33 14 42Q21 47 30 42Q39 47 46 42Q39 33 30 37Z"/><ellipse cx="30" cy="37" rx="5" ry="3.4" fill="#ff8059" stroke-width="1.6"/></svg></span>
+          <span id="pilot" class="rig" hidden aria-hidden="true"></span>
           <span id="globeLoading" role="status">Memuatkan glob…</span>
           <div class="zoom" aria-label="Zum glob" role="group">
             <button id="zoomIn" aria-label="Zum masuk">+</button>
@@ -114,7 +114,7 @@
       </div>
     </div>
     </div>
-    <div class="skyShow"><span>Bunga api Krismas · 25 Dis, 00:00 MYT</span><button id="previewFireworks">Pratonton bunga api</button></div>
+    <div class="skyShow"><span>Santa terbang di atas pangsapuri · 25 Dis, 00:00 MYT</span><button id="previewFireworks">Pratonton Santa dan bunga api</button></div>
     <details><summary>CCTV Kutub Utara</summary><div class="cctv" id="cctv"></div></details>
   </section>
   <footer><span id="roomName"></span><button id="share"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 15 6-6m-5-2 3-3a5 5 0 1 1 7 7l-3 3m-3 3-3 3a5 5 0 1 1-7-7l3-3"/></svg><span>Salin link undi</span></button>

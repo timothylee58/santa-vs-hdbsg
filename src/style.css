@@ -340,8 +340,6 @@ dialog::backdrop{background:#0b251fba}
 #planet:active{cursor:grabbing}
 #planet canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #pilot{position:absolute;line-height:0;pointer-events:none;transform:translate(-50%,-90%);filter:drop-shadow(0 2px 5px #061e33)}
-#pilot svg{width:40px;border:2px solid #ffdb87;background:#fff6dc;border-radius:50%;padding:2px}
-#pilot:after{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#ffdc78;margin:-2px auto 0}
 #globeLoading{position:absolute;top:48%;width:100%;text-align:center;padding:12px;color:#cae2ea}
 .zoom{position:absolute;right:12px;top:50%;transform:translateY(-50%);border-radius:13px;background:#092239d9;border:1px solid #51768c;overflow:hidden}
 .zoom button{font:500 25px/1 var(--sans);padding:0;border-radius:0}
@@ -351,10 +349,6 @@ dialog::backdrop{background:#0b251fba}
 .routeKey span{display:flex;align-items:center;gap:6px}
 .routeKey span:not(:last-child):before{content:"";width:20px;border-top:2px solid #ffcf60}
 .routeKey span:nth-child(2):before{border-top-style:dashed}
-@media(prefers-reduced-motion:no-preference){
-  #pilot:after{animation:locator 2.4s infinite}
-  @keyframes locator{0%{box-shadow:0 0 0 1px #ffdc78}75%,100%{box-shadow:0 0 0 15px #ffdc7800}}
-}
 .views{display:flex;align-self:center;gap:5px;position:relative;background:#061c32ad;border-radius:14px;padding:4px}
 .views button{font-size:14px;color:#f3fbff}
 .views button[aria-pressed=true],.views button[aria-pressed=true]:hover:enabled{background:#ffcf69;color:#172f36}
@@ -385,11 +379,40 @@ dialog::backdrop{background:#0b251fba}
 @media(max-width:490px){
   .flightPanel{border-radius:16px}
   .zoom{right:5px;top:auto;bottom:6px;transform:none}
-  #pilot svg{width:33px}
   .routeKey{font-size:11px;gap:4px 10px}
   .views{gap:0}
   .views button{font-size:13px;padding:6px 9px}
   .measures{column-gap:16px;justify-content:space-between}
   .measures strong{font-size:clamp(16px,5.2vw,22px)}
   .measures span{font-size:13px}
+}
+
+#pilot.rig{width:clamp(96px,24vw,142px);height:auto;aspect-ratio:8/4.51;filter:drop-shadow(0 2px 2px #061e33) drop-shadow(0 0 4px #ffd36280)}
+#pilot.rig svg{width:100%;height:100%}
+#planet #pilot.rig canvas{width:153.75%;left:-50%;top:0;height:100%}
+.roofFlight{position:absolute;width:34%;height:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 4px #ffec8e)}
+.stage:not([data-flyover]) .roofFlight{display:none}
+
+#language{min-height:44px;padding:6px 8px;background:#0b4339;color:#fff9ea;border:1px solid #729c8a;border-radius:12px;font:700 15px var(--sans);cursor:pointer}
+:lang(zh-Hans){--display:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--sans:"Plus Jakarta Sans","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+html[lang=zh-Hans] :is(h2,h3){line-height:1.32;letter-spacing:0}
+html[lang=zh-Hans] h1{font-family:Fraunces,Georgia,serif}
+@media(max-width:1000px){
+  .garland{display:none}
+  #showQr span{display:none}
+  .mast .wrap{flex-wrap:wrap}
+}
+@media(max-width:680px){
+  .mast .wrap{gap:4px 8px;padding-block:9px}
+  .mast h1{max-width:none;flex:1 0 100%;font-size:clamp(20px,6.6vw,26px)}
+  .mast .actions{width:100%}
+  #connection{max-width:none;margin-right:auto}
+  #language{font-size:14px;max-width:100px}
+  .trackHead{gap:4px}
+  #wave{padding:6px 9px;font-size:14px}
+  .views button{padding-inline:7px}
+}
+@media(max-width:375px){
+  #connection{max-width:74px}
+  .views button{font-size:12px;padding-inline:5px}
 }

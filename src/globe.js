@@ -1,3 +1,5 @@
+import { tr } from './language.js';
+import { sleighMarker } from './sleigh.js';
 import { STOPS } from './tracker.js';
 import { earthRenderer } from './earth.js';
 import { unit, along, distanceKm, KL, routePoints, klIndex } from './flight.js';
@@ -18,6 +20,7 @@ export function mountGlobe(root) {
   const pilot=$('pilot');
   const modes=[...root.parentElement.querySelectorAll('[data-focus]')];
   const prefersStill=matchMedia('(prefers-reduced-motion: reduce)');
+  sleighMarker(pilot,prefersStill);
   let width,height,ratio,radius;
   let flight,target,place,active='santa',visible=false,frame=0;
   let lon=126,lat=18,zoom=1,dirty=true,moving=null;
@@ -90,6 +93,21 @@ export function mountGlobe(root) {
       if(i===flight.index && flight.phase==='flying'){
         const n=Math.floor((leg.length-1)*flight.fraction);
         trace([...leg.slice(0,n+1),marker],'#ffecab',3.2);
+        // Glow along the travelled arc as well as the stars coming off the runners.
+        g.save();
+        g.shadowColor='#ffbf43';
+        g.shadowBlur=9;
+        const tail=leg.slice(Math.max(0,n-20),n+1);
+        trace([...tail,marker],'#fff9dc',2.6);
+        tail.forEach((p,j)=>{
+          const [x,y,z]=project(p);
+          if(z<0 || j%3) return;
+          const size=1+j/tail.length*3;
+          g.fillStyle='#ffe775';
+          g.fillRect(x-size,y-1,2*size,2);
+          g.fillRect(x-1,y-size,2,2*size);
+        });
+        g.restore();
       }
     }
     if(target!==KL) {
@@ -107,8 +125,21 @@ export function mountGlobe(root) {
     });
     const [sx,sy,sz]=project(marker);
     pilot.hidden=sz<0 || sx<0 || sx>width || sy<0 || sy>height;
-    pilot.style.left=sx+'px';
-    pilot.style.top=sy+'px';
+    if(!pilot.hidden) {
+      // Keep the exact point visible even when the sleigh nears the limb.
+      const leg=legs[flight.index];
+      const next=leg && project(leg[Math.min(leg.length-1,Math.floor(flight.fraction*(leg.length-1))+1)]);
+      const sign=next && next[0]<sx ? -1 : 1;
+      const w=pilot.offsetWidth, h=pilot.offsetHeight;
+      const x=clamp(sx,w*.5+3,width-w*.5-3);
+      const y=clamp(sy-h*.5,h*.5,height-h*.5);
+      pilot.style.transform='translate(-50%,-50%) scaleX('+sign+')';
+      pilot.style.left=x+'px';
+      pilot.style.top=y+'px';
+      g.beginPath();g.moveTo(x,y);g.lineTo(sx,sy);
+      g.lineWidth=1.7;g.strokeStyle='#ffed94';g.stroke();
+      dot(sx,sy,4,'#fff9ce','#ffb525');
+    }
     const [tx,ty,tz]=project(unit(target));
     const [kx,ky,kz]=project(unit(KL));
     const near=Math.hypot(tx-kx,ty-ky)<68 && tz>0 && kz>0;
@@ -130,10 +161,10 @@ export function mountGlobe(root) {
       const [nx,ny,nz]=project(unit(routePoints[next]));
       const clear=(x,y,z)=>z<0 || Math.abs(nx-x)>105 || Math.abs(ny-y)>76;
       if(ny>44 && nz>.14 && clear(sx,sy,sz) && clear(kx,ky,kz) && clear(tx,ty,tz)){
-        pin(nx,ny,nz,STOPS[next][0],'#ffcb54',false);
+        pin(nx,ny,nz,tr(STOPS[next][0]),'#ffcb54',false);
       }
     }
-    if(active!=='you' || !near) pin(kx,ky,kz,'Kuala Lumpur','#ff4b39',true);
+    if(active!=='you' || !near) pin(kx,ky,kz,tr('Kuala Lumpur'),'#ff4b39',true);
     if(target!==KL && (active==='you'|| !near)) pin(tx,ty,tz,place,'#29e0b7',true);
     if(moving) request();
   }

@@ -1,6 +1,9 @@
+import { tr } from './language.js';
 import * as THREE from 'three';
 import { decorate } from './christmas.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { buildSleigh } from './sleigh.js';
+import { flyoverProgress } from './fireworks.js';
 import { VIEW_ANGLE } from './city.js';
 import { buildEstate } from './estate.js';
 import { VOID_DECK, FLOOR_H, FLOORS, LIFT_TARGET, POLE_FLOOR, ease, floorY, liftFloorAt, liftClimbDuration } from './routes.js';
@@ -58,7 +61,7 @@ function glowTexture() {
   return tex;
 }
 
-export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding } = {}) {
+export function mountScene(stage, { reducedMotion = false, showTime=()=>null, onLiftFloor, onEnding } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -318,34 +321,6 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   barrier.visible = false;
   scene.add(barrier);
 
-  const sleigh = new THREE.Group();
-  box(1.3, 0.45, 0.7, COLORS.roof, 0, 0, 0, sleigh);
-  box(1.6, 0.06, 0.08, COLORS.ribbon, 0.1, -0.3, 0.28, sleigh);
-  box(1.6, 0.06, 0.08, COLORS.ribbon, 0.1, -0.3, -0.28, sleigh);
-  box(0.42, 0.5, 0.42, COLORS.roof, -0.2, 0.45, 0, sleigh);
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), toon(0xffd7b5));
-  face.position.set(-0.2, 0.86, 0);
-  sleigh.add(face);
-  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), toon(0xffffff));
-  beard.position.set(-0.05, 0.76, 0);
-  sleigh.add(beard);
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 10), toon(COLORS.roof));
-  hat.position.set(-0.2, 1.17, 0);
-  hat.rotation.z = 0.35;
-  sleigh.add(hat);
-  for (const dx of [1.5, 2.6]) {
-    box(0.75, 0.32, 0.28, 0x8a5a3c, dx, 0.25, 0, sleigh);
-    box(0.26, 0.3, 0.22, 0x8a5a3c, dx + 0.42, 0.52, 0, sleigh);
-    box(0.04, 0.3, 0.25, 0x5b3a26, dx + 0.36, 0.78, 0, sleigh);
-  }
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2b2b }));
-  nose.position.set(3.17, 0.55, 0);
-  sleigh.add(nose);
-  const noseGlow = new THREE.Sprite(glowMat(0xff2b2b, 1));
-  noseGlow.scale.setScalar(1.1);
-  nose.add(noseGlow);
-  sleigh.scale.setScalar(0.9);
-  scene.add(sleigh);
 
   const starGeo = new THREE.BufferGeometry();
   const starPos = new Float32Array(280 * 3);
@@ -580,6 +555,29 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   }
 
   let visible = true;
+  // Travel across the roof in world space so the orbit camera sees the
+  // same pass from every angle. Synchronise to the fireworks, even on resume.
+  let sleigh;
+  function flyAboveRoof(elapsed) {
+    const progress=flyoverProgress(elapsed,reducedMotion);
+    if(progress===null){
+      if(sleigh) sleigh.group.visible=false;
+      return;
+    }
+    if(!sleigh){
+      sleigh=buildSleigh();
+      scene.add(sleigh.group);
+    }
+    const {group,pose}=sleigh;
+    group.visible=true;
+    const span=Math.max(26,baseDist*WIDE*.32*camera.aspect+9);
+    const x=(progress*2-1)*span;
+    const z=1.85*Math.cos(progress*2*Math.PI)+1.95;
+    group.position.set(1+x,14.66+.16*Math.sin(progress*Math.PI*3),z);
+    group.rotation.set(.12,-.18+.32*Math.sin(progress*Math.PI*2),.09*Math.cos(progress*Math.PI*3));
+    group.scale.setScalar(camera.aspect<1.42 ? 1.53 : 1.36);
+    pose(reducedMotion ? 0 : elapsed);
+  }
   let paused = false;
   let raf = 0;
   function frame() {
@@ -616,15 +614,12 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     if (chip) {
       const show = route === 'lift' && carFloor !== null;
       chip.hidden = !show;
-      if (show) chip.textContent = `LIF A ${carFloor < LIFT_TARGET ? '▲' : '●'} ${Math.max(1, Math.round(carFloor))}`;
+      if (show) chip.textContent = `${tr('LIF A')} ${carFloor < LIFT_TARGET ? '▲' : '●'} ${Math.max(1, Math.round(carFloor))}`;
     }
 
     if (!reducedMotion) {
       for (const c of clothes) c.rotation.z = Math.sin(now * 2.4 + c.userData.phase) * 0.22;
       bulbs.forEach((b, i) => b.scale.setScalar(0.8 + 0.4 * (0.5 + 0.5 * Math.sin(now * 4 + i * 1.7))));
-      const a = now * 0.25;
-      sleigh.position.set(Math.cos(a) * 11 + 1, 13.2 + Math.sin(now * 1.3) * 0.6, Math.sin(a) * 9 - 1);
-      sleigh.rotation.set(0, -a - Math.PI / 2, Math.sin(now * 1.3) * 0.08);
       estate.update(now);
       updateGarlands(now);
       if (turnout < 0 && Math.random() < dt * 1.5) {
@@ -640,9 +635,6 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
         sph.theta += (VIEW_ANGLE + Math.sin(now * 0.2) * 0.044 - sph.theta) * 0.01;
         camera.position.copy(controls.target).add(v.setFromSpherical(sph));
       }
-    } else {
-      sleigh.position.set(-2, 14.5, 4);
-      sleigh.rotation.set(0, Math.PI, 0);
     }
 
     let alive = false;
@@ -666,17 +658,18 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     camera.position.y += shakeY;
     core.material = toon(route === 'lift' ? COLORS.coreLit : COLORS.core);
     {
-      const close = !endingFired && !!ENDS[route];
+      const close = showTime()===null && !endingFired && !!ENDS[route];
       const want = baseDist * (close ? 1 : WIDE);
       const off = camera.position.clone().sub(controls.target);
       const len = off.length();
       camera.position.copy(controls.target).add(off.setLength(len + (want - len) * (reducedMotion ? 1 : 0.03)));
     }
-    const goal = endingFired ? baseTarget : focus[route] ?? baseTarget;
+    const goal = endingFired || showTime()!==null ? baseTarget : focus[route] ?? baseTarget;
     const delta = goal.clone().sub(controls.target).multiplyScalar(reducedMotion ? 1 : 0.04);
     controls.target.add(delta);
     camera.position.add(delta);
     controls.update();
+    flyAboveRoof(showTime());
     renderer.render(scene, camera);
     if (visible && !paused && !document.hidden) raf = requestAnimationFrame(frame);
   }

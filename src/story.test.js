@@ -139,3 +139,30 @@ test('spherical interpolation crosses the date line instead of passing through G
     assert.ok(Math.abs(distanceKm(a,along(a,b,.33))-distanceKm(a,b)*.33)<1e-5);
   }
 });
+
+import { flyoverProgress } from './fireworks.js';
+import { translate } from './language.js';
+import { ENDINGS, STAMPS } from './story.js';
+
+test('KL arrival and roof flight share the same midnight, including resumed tabs',()=>{
+  for(const year of [2026,2027]){
+    const home=schedule(year)[klIndex].at;
+    const at=ms=>flyoverProgress(christmasElapsed(home+ms),false);
+    assert.equal(at(-1),null);
+    assert.equal(at(0),0);
+    assert.equal(at(6000),.5);
+    assert.equal(at(114000),.5);
+    assert.equal(at(120000),null);
+    assert.equal(flyoverProgress(0,true),.5);
+    assert.equal(flyoverProgress(null,true),null);
+  }
+});
+test('every vote outcome and stamp is translated and retains its original Malay copy',()=>{
+  for(const phrase of [...Object.values(ENDINGS).flat(),...Object.values(STAMPS)]){
+    assert.equal(translate('ms',phrase),phrase);
+    assert.notEqual(translate('en',phrase),phrase);
+    assert.match(translate('zh-Hans',phrase),/\p{Script=Han}/u);
+  }
+  assert.equal(translate('zh-Hans','Tiba di {0} pada {1}','吉隆坡','00:00'),'预计于00:00抵达吉隆坡');
+  for(const [name] of places) assert.match(translate('zh-Hans',name),/\p{Script=Han}/u);
+});
