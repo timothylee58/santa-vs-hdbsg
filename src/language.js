@@ -2,6 +2,7 @@
 const messages={
   'Uncle':['Uncle','叔叔'],
   'Auntie':['Auntie','阿姨'],
+  'Main V2 →':['Play V2 →','玩新版 V2 →'],
   'Santa':['Santa','圣诞老人'],
   'Ampaian':['Laundry pole','晾衣杆'],
   'Bumbung':['Roof','屋顶'],

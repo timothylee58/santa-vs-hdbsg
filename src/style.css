@@ -524,3 +524,5 @@ html[lang=zh-Hans] h1{font-family:Fraunces,Georgia,serif}
   #language{width:84px;padding-inline:5px;font-size:13px}
 }
 @media(max-width:355px){.mast .actions{gap:2px} #connection{font-size:10px;gap:3px;letter-spacing:-.35px} #language{width:77px}}
+
+.playV2{display:block;width:fit-content;margin:12px 0 8px auto;color:#8e2119;font-weight:800;text-underline-offset:4px}
