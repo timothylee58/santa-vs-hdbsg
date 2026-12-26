@@ -13,7 +13,7 @@ if (classicLocation(url)) {
     const game=document.createElement('div');
     game.id='v2';
     document.body.replaceChildren(game);
-    mount(region);
+    mount(region,()=>import('./actors.js'));
   }).catch(error=>{
     console.error(error);
     location.replace('./?mode=classic');
