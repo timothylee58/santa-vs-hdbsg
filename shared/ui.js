@@ -5,6 +5,7 @@ const santa = `<svg class="santa" aria-hidden="true" viewBox="0 0 64 64" fill="n
 <path d="M21 32v2m18-2v2" stroke-width="3.5" stroke-linecap="round"/><circle cx="30" cy="43" r="5" fill="#963e2b"/>
 <path fill="white" d="M30 37Q20 33 14 42Q21 47 30 42Q39 47 46 42Q39 33 30 37Z"/><ellipse cx="30" cy="37" rx="5" ry="3.4" fill="#ff8059" stroke-width="1.6"/></svg>`;
 import './v2.css';
+import {controls,session} from './play.js';
 import {catalog, start, move, view, loadProfile, finish} from './engine.js';
 import {scene} from './art.js';
 import {begin, standings, submit} from './competition.js';
@@ -24,7 +25,13 @@ const icon=id=>`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 2
 const safe=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const languages=[['en','English'],['ms','Bahasa Melayu'],['zh-Hans','中文']];
 
-export function mount(region){
+export function mount(region,loadActors){
+ let live=null, ready=null;
+ const probe=document.createElement('canvas');
+ if(probe.getContext('webgl2')){
+   ready=Promise.all([import('./stage3d.js'),loadActors()]).catch(()=>null);
+   probe.getContext('webgl2').getExtension('WEBGL_lose_context')?.loseContext();
+ }
  const root=document.getElementById('v2');
  const sg=region==='sg';
  const storageKey='santa-'+region+'-language';
@@ -97,13 +104,20 @@ export function mount(region){
      <div class="next">${next?t(`${next.xp-profile.xp} XP to unlock ${next.name}`,`Baki ${next.xp-profile.xp} XP untuk buka ${next.name}`,`再获得 ${next.xp-profile.xp} XP 即可解锁${next.name}`):t('All areas unlocked','Semua kawasan dibuka','所有地区已解锁')}</div></div>`;
  }
  function menu(routes){
+   if(ready)routes=routes.map(r=>({...r,description:{
+     lift:t('Time the sliding doors.','Masuk sebelum pintu tertutup.','抓准电梯开门时机。'),
+     pole:t('Leap for the swinging bar.','Lompat dan capai palang.','跳起抓住摆动的横杆。'),
+     cats:t('Chase and feed the cats.','Kejar dan beri kucing makan.','追上猫咪并喂食。'),
+     rain:t('Hold your umbrella steady.','Pastikan payung stabil.','撑稳雨伞。'),
+     train:t('Run for the golden door.','Kejar pintu emas.','奔向金色车门。')
+   }[r.id]}));
    return `<h2 id="title" tabindex="-1">${t('Choose your route','Pilih laluan','选择路线')}</h2>
     <div class="routes">${routes.map(r=>`<button class="route" data-route="${r.id}" type="button" aria-pressed="${route===r.id}">
       <span class="routeIcon">${icon(r.id)}</span>
       <span><b>${r.name}</b><small>${r.description}</small></span>
       ${profile.badges.includes(r.id)?`<span class="gold" aria-label="${t('Badge','Lencana','徽章')}">★</span>`:''}
       <span class="marker" aria-hidden="true">${route===r.id?'✓':''}</span></button>`).join('')}</div>
-    <button class="mainBtn" id="start" type="button">${t('Start delivery','Mula hantar','开始派送')}${icon('arrow')}</button>
+    <button class="mainBtn" id="start" type="button">${ready?t('Play in 3D','Main dalam 3D','开始 3D 游戏'):t('Start delivery','Mula hantar','开始派送')}${icon('arrow')}</button>
     <p class="rule">${t('6 moves · 3 lives · 2 surprise incidents','6 langkah · 3 nyawa · 2 kejutan','6 步 · 3 条命 · 2 次突发事件')}</p>`;
  }
  function prompt(v){
@@ -142,12 +156,17 @@ export function mount(region){
      <div class="heading"><div><span class="eyebrow">${team(region)} · V2</span><h2>${heading()}</h2></div>
      <div class="area">${icon('pin')}${v?`<strong>${area.name}</strong>`:`<select id="city" aria-label="${locationLabel}">${districts.map(d=>`<option value="${d.id}" ${d.id===city?'selected':''} ${d.xp>profile.xp?'disabled':''}>${d.name}${d.xp>profile.xp?' · '+d.xp+' XP':''}</option>`).join('')}</select>`}</div></div>
      <div class="game">
-      <div class="left"><div class="screen"><div class="art">${scene({region,route,step:v?Math.min(v.step-1,5):0,city})}</div>${hud(v)}</div>
+      <div class="left"><div class="screen">${live?'<div id="port"><progress id="pace" max="1" value="1"></progress></div>':'<div class="art">'+scene({region,route,step:v?Math.min(v.step-1,5):0,city})+'</div>'}${hud(v)}</div>
       ${!v?`<div class="record"><b>★ ${profile.badges.length}/5 ${t('badges','lencana','徽章')}</b><b>${profile.wins}/${profile.plays} ${t('wins','menang','获胜')}</b><span>${t('Progress on this device','Kemajuan pada peranti ini','本机进度')}</span></div>`:''}</div>
-      <section class="panel">${!v?menu(routes):v.done?result(v,districts):prompt(v)}</section>
+      <section class="panel">${!v?menu(routes):v.done?result(v,districts):live?controls(v,t):prompt(v)}</section>
      </div><section id="cup"></section></div>
      <dialog aria-labelledby="confirm"><h2 id="confirm">${exit()}?</h2><p>${t('You’ll lose this run’s XP.','XP misi ini akan hilang.','本局经验将不会保留。')}</p><button class="mainBtn" id="resume">${t('Keep playing','Teruskan','继续游戏')}</button><button id="menuQuit">${exit()}</button></dialog>`;
    drawBoard();
+   if(live){
+     live.update(state,lang,complete);
+     if(focus==='#title')root.querySelector('.game').scrollIntoView({block:'start'});
+     return;
+   }
    if(focus){
      const el=root.querySelector(focus);
      el?.focus({preventScroll:true});
@@ -159,7 +178,35 @@ export function mount(region){
      }
    }
  }
- function play(){
+ function complete(id){
+     state=move(state,id);
+     if(state.done){
+       live?.dispose();live=null;
+       previous=profile;
+       profile=finish(state);
+       status='sending';
+     }
+     render('#title');
+     if(state.done) send(state);
+ }
+ async function play(){
+   if($('start').disabled)return;
+   $('start').disabled=true;
+   const trigger=$('start');
+   const assets=ready&&await ready;
+   if(!trigger.isConnected)return;
+   if(assets){
+     const canvas=document.createElement('canvas');
+     try{
+       const [module,actors]=assets;
+       const world=module.theatre(canvas,actors,region,city,route);
+       live=session(world,actors,t,region,canvas);
+       canvas.addEventListener('webglcontextlost',()=>{
+         if(canvas.isConnected&&live){live?.dispose();live=null;ready=null;render('#title')}
+       });
+     }catch(e){console.warn('Illustrated mode',e);live=null}
+   }
+
    state=start(region,route,city);
    try { Promise.resolve(begin(state.id,region,route,state.seed)).catch(()=>{}); } catch { /* Offline play is always available. */ }
    render('#title');
@@ -181,17 +228,10 @@ export function mount(region){
      route=b.dataset.route;
      render('[data-route="'+route+'"]');
    }else if(b.dataset.action && state && !state.done){
-     state=move(state,b.dataset.action);
-     if(state.done){
-       previous=profile;
-       profile=finish(state);
-       status='sending';
-     }
-     render('#title');
-     if(state.done) send(state);
+     complete(b.dataset.action);
    }else if(b.id==='start') play();
    else if(b.id==='menu'||b.id==='menuQuit'){
-     state=null;
+     live?.dispose();live=null;state=null;
      render('#title');
    }else if(b.id==='quit') root.querySelector('dialog').showModal();
    else if(b.id==='resume') root.querySelector('dialog').close();
