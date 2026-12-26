@@ -4,7 +4,7 @@
   "description": "A Singaporean Christmas apartment voting game built on Santa vs. the HDB.",
   "main": "index.js",
   "scripts": {
-    "test": "node --test src/story.test.js",
+    "test": "node --test src/story.test.js shared/*.test.js",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
